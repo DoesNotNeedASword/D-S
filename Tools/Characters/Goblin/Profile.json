@@ -1,0 +1,189 @@
+{
+  "family": "Goblin",
+  "rig": "Goblin",
+  "master": "GoblinKit.blend",
+  "control": "00_Outfit",
+  "frames": 30,
+  "base": [
+    "Body",
+    "Features"
+  ],
+  "skin": [
+    "Body"
+  ],
+  "materials": [
+    "Olive",
+    "Ochre"
+  ],
+  "slots": [
+    "Grip",
+    "Waist",
+    "Neck",
+    "Wrist",
+    "Arm",
+    "Hip",
+    "Ear",
+    "Pin"
+  ],
+  "items": [
+    {
+      "id": 1,
+      "name": "Hunter_Club",
+      "slot": "Grip",
+      "triangles": 1046,
+      "choice": 1,
+      "label": "Hunter Club",
+      "hide": []
+    },
+    {
+      "id": 2,
+      "name": "Hunter_Hide",
+      "slot": "Waist",
+      "triangles": 594,
+      "choice": 1,
+      "label": "Hunter Hide",
+      "hide": []
+    },
+    {
+      "id": 3,
+      "name": "Hunter_Fangs",
+      "slot": "Neck",
+      "triangles": 1778,
+      "choice": 1,
+      "label": "Hunter Fangs",
+      "hide": []
+    },
+    {
+      "id": 4,
+      "name": "Hunter_Bracelet",
+      "slot": "Wrist",
+      "triangles": 672,
+      "choice": 1,
+      "label": "Hunter Bracelet",
+      "hide": []
+    },
+    {
+      "id": 5,
+      "name": "Shaman_Staff",
+      "slot": "Grip",
+      "triangles": 1740,
+      "choice": 2,
+      "label": "Shaman Staff",
+      "hide": []
+    },
+    {
+      "id": 6,
+      "name": "Shaman_Hide",
+      "slot": "Waist",
+      "triangles": 3432,
+      "choice": 2,
+      "label": "Shaman Hide",
+      "hide": []
+    },
+    {
+      "id": 7,
+      "name": "Shaman_Skull",
+      "slot": "Neck",
+      "triangles": 1882,
+      "choice": 2,
+      "label": "Shaman Skull",
+      "hide": []
+    },
+    {
+      "id": 8,
+      "name": "Shaman_Cuff",
+      "slot": "Wrist",
+      "triangles": 900,
+      "choice": 2,
+      "label": "Shaman Cuff",
+      "hide": []
+    },
+    {
+      "id": 9,
+      "name": "Shaman_Armlet",
+      "slot": "Arm",
+      "triangles": 1244,
+      "choice": 1,
+      "label": "Shaman Armlet",
+      "hide": []
+    },
+    {
+      "id": 10,
+      "name": "Shaman_Pouch",
+      "slot": "Hip",
+      "triangles": 512,
+      "choice": 1,
+      "label": "Shaman Pouch",
+      "hide": []
+    },
+    {
+      "id": 11,
+      "name": "Shaman_Earring",
+      "slot": "Ear",
+      "triangles": 460,
+      "choice": 1,
+      "label": "Shaman Earring",
+      "hide": []
+    },
+    {
+      "id": 12,
+      "name": "Shaman_Hairpin",
+      "slot": "Pin",
+      "triangles": 1042,
+      "choice": 1,
+      "label": "Shaman Hairpin",
+      "hide": []
+    }
+  ],
+  "forms": [
+    {
+      "mesh": "Body",
+      "key": "Grip_R",
+      "slot": "Grip"
+    },
+    {
+      "mesh": "Body",
+      "key": "Fit_Waist",
+      "slot": "Waist"
+    }
+  ],
+  "presets": [
+    {
+      "name": "Base",
+      "items": []
+    },
+    {
+      "name": "Hunter",
+      "items": [
+        1,
+        2,
+        3,
+        4
+      ]
+    },
+    {
+      "name": "Shaman",
+      "items": [
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ]
+    },
+    {
+      "name": "Scout",
+      "items": [
+        1,
+        6,
+        3,
+        8,
+        9,
+        11
+      ]
+    }
+  ]
+}

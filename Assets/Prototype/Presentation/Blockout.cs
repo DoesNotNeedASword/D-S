@@ -31,6 +31,7 @@ namespace DungeonsNShops
         private readonly Dictionary<GameObject, int> displayedItems = new();
         private readonly Dictionary<GameObject, GameObject> itemModels = new();
         private readonly Dictionary<GameObject, ActorMotion> actors = new();
+        private readonly Dictionary<GameObject, CharacterMotion> rigged = new();
         private readonly List<GameObject> serviceActors = new();
         private readonly Transform rightHand, leftHand;
         private GameObject sword, greatsword;
@@ -430,12 +431,18 @@ namespace DungeonsNShops
                 loot[i].SetActive(defeated && !enemy.looted);
                 loot[i].transform.position = enemy.position + Vector3.up * 0.23f;
                 if (loot[i].activeSelf) DisplayItem(loot[i], (int)(enemy.kind == 2 ? Item.Ember : enemy.kind == 1 ? Item.Herb : Item.Ore));
-                if (!actor.activeSelf) { actors[actor].Hide(); continue; }
+                if (!actor.activeSelf) { if (actors.TryGetValue(actor, out var old)) old.Hide(); continue; }
                 float size = enemy.kind == 2 ? 1.65f : enemy.kind == 1 ? 0.77f : 1;
                 actor.transform.SetPositionAndRotation(enemy.position + Vector3.up * size, Quaternion.Euler(0, enemy.yaw, 0));
                 actor.transform.localScale = new Vector3(size, size, size);
                 float windup = enemy.phase == EnemyPhase.Windup
                     ? 1 - Mathf.Clamp01(enemy.remaining / (enemy.kind == 2 ? 1.45f : 0.95f)) : 0;
+                if (rigged.TryGetValue(actor, out var motion))
+                {
+                    motion.Sample(enemy.position, enemy.phase == EnemyPhase.Pursuit, windup, enemy.swing, delta);
+                    motion.Signal(windup, enemy.stun > 0);
+                    continue;
+                }
                 actors[actor].Update(enemy.position, enemy.phase == EnemyPhase.Pursuit, false, false, windup, enemy.swing, delta);
                 Color tint = enemy.phase == EnemyPhase.Windup ? Gold : enemy.stun > 0 ? Teal :
                     enemy.kind == 1 ? new Color(0.76f, 0.42f, 0.9f) : Threat;
@@ -464,6 +471,11 @@ namespace DungeonsNShops
         {
             GameObject actor = Primitive(PrimitiveType.Capsule, parent, name, Vector3.zero, Vector3.one, tint);
             actor.GetComponent<Renderer>().enabled = false;
+            if (creature is 0 or 1)
+            {
+                rigged[actor] = CharacterMotion.Spawn(actor.transform, "Goblin", creature == 1 ? "Shaman" : "Hunter", 1.14f, 1.01f);
+                return actor;
+            }
             actors[actor] = models.Person(actor.transform, creature);
             models.Part(actor.transform, "Badge", new Vector3(0, 0.20f, 0.235f), new Vector3(0.065f, 0.077f, 0.025f), tint, roll: 45);
             return actor;
