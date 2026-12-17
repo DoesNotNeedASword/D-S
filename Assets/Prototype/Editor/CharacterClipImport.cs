@@ -17,11 +17,48 @@ namespace DungeonsNShops.Editor
                 string family = Path.GetFileName(folder);
                 string target = "Assets/CharacterKit/Resources/" + family;
                 if (!Directory.Exists(target)) continue;
+                if (family == "Ember") PrepareVortex(target);
                 foreach (string source in Directory.GetFiles(folder, "*.fbx"))
                     ConvertClip(source, family, target);
             }
             AssetDatabase.SaveAssets();
             Debug.Log("CHARACTER CLIPS READY");
+        }
+
+        private static void PrepareVortex(string target)
+        {
+            string modelPath = target + "/Art/Vortex.fbx";
+            var importer = (ModelImporter)AssetImporter.GetAtPath(modelPath);
+            importer.animationType = ModelImporterAnimationType.Generic;
+            importer.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
+            importer.materialImportMode = ModelImporterMaterialImportMode.None;
+            importer.importAnimation = false;
+            importer.SaveAndReimport();
+            Material Surface(string name)
+            {
+                string path = target + "/Art/" + name + ".mat";
+                var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+                if (mat) return mat;
+                mat = new Material(Shader.Find("DungeonsNShops/" + name));
+                AssetDatabase.CreateAsset(mat, path);
+                return mat;
+            }
+            var body = Surface("Furnace");
+            body.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(target + "/Art/Texture_0.png"));
+            EditorUtility.SetDirty(body);
+            Surface("Embers");
+            var root = UnityEngine.Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(modelPath));
+            try
+            {
+                root.name = "Base";
+                var skin = root.GetComponentInChildren<SkinnedMeshRenderer>();
+                skin.sharedMaterial = body;
+                skin.localBounds = new Bounds(skin.localBounds.center, skin.localBounds.size * 2.2f);
+                if (!root.GetComponent<Animator>()) root.AddComponent<Animator>();
+                if (!AssetDatabase.IsValidFolder(target + "/Prefabs")) AssetDatabase.CreateFolder(target, "Prefabs");
+                PrefabUtility.SaveAsPrefabAsset(root, target + "/Prefabs/Base.prefab");
+            }
+            finally { UnityEngine.Object.DestroyImmediate(root); }
         }
 
         private static void ConvertClip(string source, string family, string target)
@@ -54,7 +91,7 @@ namespace DungeonsNShops.Editor
                 {
                     if (binding.type != typeof(Transform) || binding.path.Length == 0) continue;
                     bool rotation = binding.propertyName.StartsWith("m_LocalRotation");
-                    if (!rotation && !(binding.propertyName.StartsWith("m_LocalPosition") && binding.path.EndsWith("Pelvis"))) continue;
+                    if (family != "Ember" && !rotation && !(binding.propertyName.StartsWith("m_LocalPosition") && binding.path.EndsWith("Pelvis"))) continue;
                     var dest = binding;
                     if (!prefab.transform.Find(dest.path)) dest.path = family + "/" + binding.path;
                     if (!prefab.transform.Find(dest.path))

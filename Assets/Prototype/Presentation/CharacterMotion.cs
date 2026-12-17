@@ -8,6 +8,7 @@ namespace DungeonsNShops
     // The clips sample the authoritative pose. No animation event can execute a command.
     internal sealed class CharacterMotion : MonoBehaviour
     {
+        private EmberEffects fire;
         private PlayableGraph graph;
         private AnimationMixerPlayable mixer;
         private AnimationClipPlayable idle, walk, attack;
@@ -29,6 +30,7 @@ namespace DungeonsNShops
             motion.Wardrobe = model.GetComponent<CharacterWardrobe>();
             motion.stride = stride;
             motion.Bind(family);
+            if (family == "Ember") motion.fire = new EmberEffects(model.transform);
             return motion;
         }
 
@@ -78,6 +80,7 @@ namespace DungeonsNShops
             mixer.SetInputWeight(1, gait * (1 - attackWeight));
             mixer.SetInputWeight(2, attackWeight);
             graph.Evaluate(0);
+            fire?.Sample(windup, swing);
         }
 
         private static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
@@ -86,6 +89,7 @@ namespace DungeonsNShops
 
         public void Signal(float windup, bool stunned)
         {
+            if (fire != null) return;
             Color color = stunned ? new Color(.52f, 1, 1.35f) :
                 Color.Lerp(Color.white, new Color(1.7f, 1.2f, .72f), windup);
             if (color == last) return;

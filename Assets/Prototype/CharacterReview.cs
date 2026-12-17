@@ -45,7 +45,7 @@ namespace DungeonsNShops
             PrototypeGame game = FindAnyObjectByType<PrototypeGame>();
             game.enabled = false;
             view = (Blockout)typeof(PrototypeGame).GetField("view", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(game);
-            foreach (Canvas canvas in FindObjectsByType<Canvas>(FindObjectsSortMode.None))
+            foreach (Canvas canvas in FindObjectsByType<Canvas>())
                 canvas.enabled = false;
             cam = Camera.main;
             target = new RenderTexture(1280, 720, 24);
@@ -61,6 +61,14 @@ namespace DungeonsNShops
             player.position = new Vector3(0, 0, 4);
             var raid = world.State.raid;
             foreach (var e in raid.enemies) { e.phase = EnemyPhase.Defeated; e.looted = true; }
+            if (mode == "Ember")
+            {
+                raid.bossUnlocked = true;
+                var boss = raid.enemies[^1];
+                boss.phase = EnemyPhase.Idle;
+                boss.position = new Vector3(0, 0, 12);
+                return;
+            }
             if (mode == "Humans") return;
             raid.enemies[0].phase = EnemyPhase.Idle;
             raid.enemies[0].position = new Vector3(0, 0, 7.3f);
@@ -130,17 +138,18 @@ namespace DungeonsNShops
 
         private void Pilot()
         {
-            var enemy = world.State.raid.enemies[0];
+            bool fire = mode == "Ember";
+            var enemy = fire ? world.State.raid.enemies[^1] : world.State.raid.enemies[0];
             float hp = player.hp;
             if (tick >= 30) world.Tick(Step);
             if (hp > player.hp) hits++;
-            view.Render(world.State, player, new Vector2(0, 16), Step, false);
-            if (tick is 15 or 40 or 65 or 93 || hp > player.hp)
+            view.Render(world.State, player, new Vector2(0, fire ? -2 : 16), Step, false);
+            if (tick is 15 or 40 or 65 or 93 or 106 or 121 or 128 or 145 || hp > player.hp)
             {
                 Debug.Log($"REVIEW {tick} {enemy.phase} hp {player.hp} z {enemy.position.z}");
                 Capture(mode + tick);
             }
-            if (tick == 109)
+            if (tick == (fire ? 154 : 109))
             {
                 if (hits != 1) throw new Exception($"Expected one impact, got {hits}");
                 Finish();

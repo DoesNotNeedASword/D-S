@@ -1,0 +1,32 @@
+{
+  "profile": "Vortex",
+  "quality": "standard",
+  "seed": 42,
+  "source": "ea1767d35e8ae64f29f9a51951149698fe081e11a17b90ca3b322b47349fbbdc",
+  "reference": "d0ba5dfb39f0eac38bd248806637b67598816d31b816fa311be149d765ffcecb",
+  "original_triangles": 32000,
+  "triangles": 19750,
+  "width": 0.9532685875892639,
+  "projection": {
+    "weight_mean": 0.204,
+    "shoulder_offset": -0.0011,
+    "texture_size": 2048
+  },
+  "max_influences": 3,
+  "bones": 13,
+  "Idle": {
+    "frames": 91,
+    "loop_mm": 0.0,
+    "edge_delta_p99_mm": 7.09
+  },
+  "Stride": {
+    "frames": 46,
+    "loop_mm": 0.0,
+    "edge_delta_p99_mm": 11.78
+  },
+  "Attack": {
+    "frames": 31,
+    "loop_mm": 0.0,
+    "edge_delta_p99_mm": 20.86
+  }
+}

@@ -84,28 +84,6 @@ namespace DungeonsNShops
             }
         }
 
-        public ActorMotion Person(Transform parent, int creature = -1)
-        {
-            string asset = creature switch
-            {
-                0 => "GoblinRaider", 1 => "CinderShaman", 2 => "EmberSentinel", -2 => "CaravanMerchant", _ => "Apprentice"
-            };
-            Transform rig = Group(parent, "Animated body", Vector3.zero).transform;
-            Transform upper = Group(rig, "Torso", Vector3.zero).transform;
-            Transform model = PlaceModel(upper, asset);
-            Transform Limb(string name, Transform group, Vector3 pivot)
-            {
-                Transform joint = Group(group, name + " joint", pivot).transform;
-                Transform part = model.Find(name);
-                if (part == null) throw new System.InvalidOperationException(asset + " is missing " + name);
-                part.SetParent(joint, true);
-                return joint;
-            }
-            return new ActorMotion(rig, upper, Limb("ArmL", upper, new Vector3(-0.375f, 0.23f, 0)),
-                Limb("ArmR", upper, new Vector3(0.375f, 0.23f, 0)), Limb("LegL", rig, new Vector3(-0.164f, -0.28f, 0)),
-                Limb("LegR", rig, new Vector3(0.164f, -0.28f, 0)));
-        }
-
         public void ItemModel(Transform parent, Item item)
         {
             switch (item)
