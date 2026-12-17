@@ -28,7 +28,7 @@
 
 - `Domain/GameWorld.cs` и части `Shop`, `Crafting`, `Expedition` содержат правила хоста. Фазы дня, покупателя, крафта и врагов переходят через явные состояния. `CustomerFactory` создаёт посетителей. Цены, пороги EP и таймеры редактируются в **Prototype Game → Balance**.
 - `Presentation/PlayerInput.cs` определяет контракт `IPlayerInput`. Контроллер уже переключается между игровым вводом и нейтральным вводом в меню и крафте. Тексты RU/EN хранятся в `Resources/PrototypeStrings.json`.
-- Модели персонажей и снаряжения лежат в `Assets/Prototype/Resources/Atelier` в формате OBJ. Их исходники в `Tools/Art`, превью в [галерее моделей](ModelSheet.png). Дизайн и баланс текущей версии описаны в [диздоке](GameDesign.md). `Presentation/UiFactory.cs` задаёт шрифт, палитру и рамки интерфейса. Физика чаши и ложки на столе находится в `Presentation/WorkbenchView.cs`.
+- [Персонажи, анимации, исходники и проверка производительности](Characters/README.md). Готовые семейства находятся в `Assets/CharacterKit`, модели предметов в `Assets/Prototype/Resources/Atelier`. Дизайн и баланс текущей версии описаны в [диздоке](GameDesign.md). `Presentation/UiFactory.cs` задаёт шрифт, палитру и рамки интерфейса. Физика чаши и ложки на столе находится в `Presentation/WorkbenchView.cs`.
 - `Network/GameSession.cs` обрабатывает команды, номера операций и снимки состояния. `ISessionTransport` отвечает за подключение, события соединения и надёжную доставку сообщений по порядку. Для Steam понадобится адаптер этого интерфейса и экран подключения по Steam ID или лобби. Правила мира, форматы игровых команд и логика сохранения отделены от TCP.
 
 ## Проверки
