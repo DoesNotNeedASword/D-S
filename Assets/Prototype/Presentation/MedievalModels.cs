@@ -65,7 +65,7 @@ namespace DungeonsNShops
 
         public void Crate(Transform parent)
         {
-            parent.GetComponent<Renderer>().enabled = false;
+            if (parent.TryGetComponent<Renderer>(out var shell)) shell.enabled = false;
             PlaceModel(parent, "CargoBox");
         }
 

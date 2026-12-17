@@ -1,0 +1,236 @@
+{
+  "family": "Human",
+  "rig": "Human",
+  "master": "HumanKit.blend",
+  "control": "00_Outfit",
+  "frames": 30,
+  "base": [
+    "Body",
+    "Feet",
+    "Legs",
+    "Torso",
+    "Eyes"
+  ],
+  "skin": [
+    "Body",
+    "Torso",
+    "Legs",
+    "Feet"
+  ],
+  "materials": [
+    "Sienna",
+    "Flax"
+  ],
+  "slots": [
+    "Shirt",
+    "Vest",
+    "Neck",
+    "Legwear",
+    "Shoes",
+    "Belt",
+    "Bag",
+    "Pouch",
+    "Ear",
+    "Skirt"
+  ],
+  "items": [
+    {
+      "id": 101,
+      "name": "Linen_Shirt",
+      "slot": "Shirt",
+      "label": "Рубаха",
+      "hide": [
+        "Torso"
+      ],
+      "choice": 1,
+      "triangles": 1978
+    },
+    {
+      "id": 102,
+      "name": "Oak_Vest",
+      "slot": "Vest",
+      "label": "Кожаный жилет",
+      "hide": [],
+      "choice": 1,
+      "triangles": 880
+    },
+    {
+      "id": 103,
+      "name": "Olive_Scarf",
+      "slot": "Neck",
+      "label": "Шарф",
+      "hide": [],
+      "choice": 1,
+      "triangles": 404
+    },
+    {
+      "id": 104,
+      "name": "Field_Trousers",
+      "slot": "Legwear",
+      "label": "Шаровары",
+      "hide": [
+        "Legs"
+      ],
+      "choice": 1,
+      "triangles": 1152
+    },
+    {
+      "id": 114,
+      "name": "Fitted_Hose",
+      "slot": "Legwear",
+      "label": "Узкие штаны",
+      "hide": [
+        "Legs"
+      ],
+      "choice": 2,
+      "triangles": 880
+    },
+    {
+      "id": 105,
+      "name": "Road_Boots",
+      "slot": "Shoes",
+      "label": "Сапоги",
+      "hide": [
+        "Feet"
+      ],
+      "choice": 1,
+      "triangles": 1252
+    },
+    {
+      "id": 106,
+      "name": "Brick_Sash",
+      "slot": "Belt",
+      "label": "Кушак",
+      "hide": [],
+      "choice": 1,
+      "triangles": 308
+    },
+    {
+      "id": 107,
+      "name": "Brass_Belt",
+      "slot": "Belt",
+      "label": "Ремень",
+      "hide": [],
+      "choice": 2,
+      "triangles": 636
+    },
+    {
+      "id": 108,
+      "name": "Courier_Bag",
+      "slot": "Bag",
+      "label": "Сумка",
+      "hide": [],
+      "choice": 1,
+      "triangles": 482
+    },
+    {
+      "id": 109,
+      "name": "Drawstring_Purse",
+      "slot": "Pouch",
+      "label": "Кошель",
+      "hide": [],
+      "choice": 1,
+      "triangles": 240
+    },
+    {
+      "id": 110,
+      "name": "Button_Pouch",
+      "slot": "Pouch",
+      "label": "Подсумок",
+      "hide": [],
+      "choice": 2,
+      "triangles": 122
+    },
+    {
+      "id": 111,
+      "name": "Sun_Coins",
+      "slot": "Neck",
+      "label": "Медальоны",
+      "hide": [],
+      "choice": 2,
+      "triangles": 796
+    },
+    {
+      "id": 112,
+      "name": "Ivory_Charm",
+      "slot": "Neck",
+      "label": "Подвеска",
+      "hide": [],
+      "choice": 3,
+      "triangles": 292
+    },
+    {
+      "id": 113,
+      "name": "Ear_Cuff",
+      "slot": "Ear",
+      "label": "Серьга",
+      "hide": [],
+      "choice": 1,
+      "triangles": 120
+    },
+    {
+      "id": 115,
+      "name": "Harvest_Skirt",
+      "slot": "Skirt",
+      "label": "Юбка",
+      "hide": [],
+      "choice": 1,
+      "triangles": 960
+    }
+  ],
+  "presets": [
+    {
+      "name": "Base",
+      "items": []
+    },
+    {
+      "name": "Field",
+      "items": [
+        101,
+        104,
+        105,
+        106,
+        109
+      ]
+    },
+    {
+      "name": "Courier",
+      "items": [
+        101,
+        102,
+        103,
+        104,
+        105,
+        107,
+        108,
+        110,
+        113
+      ]
+    },
+    {
+      "name": "Market",
+      "items": [
+        101,
+        102,
+        114,
+        115,
+        105,
+        106,
+        111,
+        113
+      ]
+    },
+    {
+      "name": "Ranger",
+      "items": [
+        102,
+        114,
+        105,
+        107,
+        112,
+        109
+      ]
+    }
+  ],
+  "forms": []
+}

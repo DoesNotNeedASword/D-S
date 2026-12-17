@@ -1,0 +1,14 @@
+{
+  "Stride": {
+    "frames": 31,
+    "loop_mm": 0.0,
+    "edge_delta_p99_mm": 1.12,
+    "max_delta_mm": 5.38
+  },
+  "Idle": {
+    "frames": 91,
+    "loop_mm": 0.0,
+    "edge_delta_p99_mm": 1.53,
+    "max_delta_mm": 3.34
+  }
+}

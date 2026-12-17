@@ -18,7 +18,8 @@ namespace DungeonsNShops
         private readonly GameObject customer, remote, gate, decoration, cache, heldCrate, sign;
         private readonly TextMesh signLabel;
         private Localization language;
-        private readonly Renderer customerRenderer;
+        private readonly PartnerOutfit equipment;
+        private int lastArchetype = -1;
         private readonly GameObject[] veins = new GameObject[GameWorld.VeinCount];
         private readonly GameObject[] traps = new GameObject[12];
         private readonly List<GameObject> enemies = new(), loot = new(), stock = new(), crates = new(), payments = new();
@@ -69,8 +70,8 @@ namespace DungeonsNShops
             models.ItemModel(shield, Item.Shield);
 
             customer = Actor(shop, "Customer", Gold);
-            customerRenderer = customer.transform.Find("Badge").GetComponent<Renderer>();
             remote = Actor(root, "Partner", Blue);
+            equipment = new PartnerOutfit(rigged[remote], models);
             gate = Box(raid, "Boss barrier", Map.BossGate + Vector3.up * 2, new Vector3(12, 4, 0.45f), Threat);
             cache = Box(raid, "Fireproof coat", Map.Cache + Vector3.up * 0.38f, new Vector3(0.95f, 0.65f, 0.65f), Teal);
             models.Crate(cache.transform);
@@ -143,9 +144,9 @@ namespace DungeonsNShops
             {
                 remote.transform.position = partner.position + Vector3.up;
                 remote.transform.rotation = Quaternion.Euler(0, partner.yaw, 0);
-                actors[remote].Update(partner.position, false, partner.crouched, partner.guarding, 0, partner.swing, delta);
+                rigged[remote].Sample(partner.position, false, 0, 0, delta);
+                equipment.Apply(partner, delta);
             }
-            else actors[remote].Hide();
 
             RenderHands(player, showHands && !making && inRaid, delta);
             if (making) return;
@@ -299,7 +300,7 @@ namespace DungeonsNShops
         {
             decoration.SetActive(state.decorated);
             foreach (GameObject service in serviceActors)
-                actors[service].Update(service.transform.position, false, false, false, 0, 0, delta);
+                rigged[service].Sample(service.transform.position, false, 0, 0, delta);
             if (displayedPhase != state.phase)
             {
                 displayedPhase = state.phase;
@@ -365,7 +366,7 @@ namespace DungeonsNShops
             Customer visitor = state.customer;
             RenderPayments(visitor);
             customer.SetActive(visitor?.id > 0);
-            if (!customer.activeSelf) { actors[customer].Hide(); return; }
+            if (!customer.activeSelf) return;
             Vector3 entrance = new(4.5f, 1, 8.7f);
             Vector3 shelf = new(-2.5f, 1, 3.35f);
             Vector3 checkout = new(0.75f, 1, 6.0f);
@@ -376,10 +377,19 @@ namespace DungeonsNShops
                 CustomerPhase.Checkout => checkout,
                 _ => Vector3.Lerp(entrance, checkout, visitor.remaining / 3)
             };
-            customer.transform.rotation = Quaternion.Euler(0, visitor.phase == CustomerPhase.Leaving ? 35 : 180, 0);
-            actors[customer].Update(customer.transform.position, visitor.phase is CustomerPhase.Walking or CustomerPhase.Leaving,
-                false, false, 0, 0, delta);
-            Tint(customerRenderer, visitor.archetype == 0 ? Gold : Teal);
+            customer.transform.rotation = visitor.phase switch
+            {
+                CustomerPhase.Walking => Quaternion.LookRotation(shelf - entrance),
+                CustomerPhase.Leaving => Quaternion.LookRotation(entrance - checkout),
+                _ => Quaternion.Euler(0, 180, 0)
+            };
+            var motion = rigged[customer];
+            if (visitor.archetype != lastArchetype)
+            {
+                motion.Wardrobe.UsePreset(visitor.archetype == 0 ? "Market" : "Field");
+                lastArchetype = visitor.archetype;
+            }
+            motion.Sample(customer.transform.position, false, 0, 0, delta);
         }
 
         private static readonly Color AccentGreen = new(0.13f, 0.49f, 0.37f);
@@ -471,6 +481,12 @@ namespace DungeonsNShops
         {
             GameObject actor = Primitive(PrimitiveType.Capsule, parent, name, Vector3.zero, Vector3.one, tint);
             actor.GetComponent<Renderer>().enabled = false;
+            if (creature < 0)
+            {
+                string outfit = creature == -2 ? "Courier" : name == "Partner" ? "Field" : "Ranger";
+                rigged[actor] = CharacterMotion.Spawn(actor.transform, "Human", outfit, 1, 1.24f);
+                return actor;
+            }
             if (creature is 0 or 1)
             {
                 rigged[actor] = CharacterMotion.Spawn(actor.transform, "Goblin", creature == 1 ? "Shaman" : "Hunter", 1.14f, 1.01f);

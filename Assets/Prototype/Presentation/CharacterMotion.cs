@@ -45,7 +45,7 @@ namespace DungeonsNShops
             output.SetSourcePlayable(mixer);
             idle = Connect(family + "/Idle", 0);
             walk = Connect(family + "/Stride", 1);
-            attack = Connect(family + "/Attack", 2);
+            if (family != "Human") attack = Connect(family + "/Attack", 2);
             graph.Play();
         }
 
@@ -67,7 +67,7 @@ namespace DungeonsNShops
             placed = true;
             cycle = Mathf.Repeat(cycle + distance / (stride * transform.lossyScale.y), 1);
             idleTime = Mathf.Repeat(idleTime + dt, idle.GetAnimationClip().length);
-            gait = Mathf.MoveTowards(gait, moving ? 1 : 0, 9 * dt);
+            gait = Mathf.MoveTowards(gait, moving || distance > .001f ? 1 : 0, 9 * dt);
             float action = swing > 0 ? Mathf.Lerp(1, Contact, swing / 0.36f) : Contact * windup;
             bool acting = windup > 0 || swing > 0;
             attackWeight = Mathf.MoveTowards(attackWeight, acting ? 1 : 0, 10 * dt);

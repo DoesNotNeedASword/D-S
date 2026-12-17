@@ -56,6 +56,23 @@ def pose(kind, t, frame):
     if moving:
         for b in bones:
             values[b.name]=cache[frame][b.name].copy()
+        if not is_goblin:
+            # Leave enough reach at double support without scaling the legs.
+            for bone in bones:
+                if bone.name!='Root':
+                    values[bone.name][2][3]-=.067
+    elif not is_goblin:
+        for b in bones:
+            set_pose(b.name,turn())
+            if b.name=='Pelvis': values[b.name][2][3]-=.028-.005*breath
+            if b.name=='Chest': set_pose(b.name,turn(1.7*breath,1.3*breath))
+            if b.name=='Head': set_pose(b.name,turn(1.5*breath,0,4*math.sin(phase+.4)))
+            if b.name.startswith('Arm.'):
+                side=-1 if b.name.endswith('.R') else 1
+                set_pose(b.name,aim(b.name,(.28*side,.16-.06*breath,-1)))
+            if b.name.startswith('Forearm.'):
+                side=-1 if b.name.endswith('.R') else 1
+                set_pose(b.name,aim(b.name,(.18*side,-.40-.07*breath,-1)))
     else:
         set_pose('Root',turn())
         set_pose('Pelvis',turn(0,1.3*breath,-9*draw+8*hit))
@@ -161,8 +178,8 @@ def export(name, count):
 
 report={}
 export('Stride',30)
+export('Idle',90)
 if is_goblin:
-    export('Idle',90)
     export('Attack',30)
 rig.animation_data.action=bpy.data.actions['Stride']
 scene.frame_end=31

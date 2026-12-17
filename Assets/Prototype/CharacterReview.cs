@@ -61,6 +61,7 @@ namespace DungeonsNShops
             player.position = new Vector3(0, 0, 4);
             var raid = world.State.raid;
             foreach (var e in raid.enemies) { e.phase = EnemyPhase.Defeated; e.looted = true; }
+            if (mode == "Humans") return;
             raid.enemies[0].phase = EnemyPhase.Idle;
             raid.enemies[0].position = new Vector3(0, 0, 7.3f);
         }
@@ -70,11 +71,44 @@ namespace DungeonsNShops
             try
             {
                 if (tick == 0) Setup();
-                if (mode == "Goblins") Goblins();
+                if (mode == "Humans") Humans();
+                else if (mode == "Goblins") Goblins();
                 else Pilot();
                 tick++;
             }
             catch (Exception ex) { Debug.LogException(ex); EditorApplication.Exit(1); enabled = false; }
+        }
+
+        private void Humans()
+        {
+            if (tick == 0)
+            {
+                world.Connect("partner", false);
+                var other = world.State.players[1];
+                other.zone = Zone.Raid;
+                other.position = new Vector3(0, 0, 7.15f);
+                other.yaw = 164;
+            }
+            var p = world.State.players[1];
+            if (tick == 24)
+            {
+                Item[] armor = { Item.Boots, Item.Leggings, Item.Coat, Item.Helm };
+                for (int i = 0; i < armor.Length; i++)
+                    p.inventory.Add(new InventoryStack { item = (int)armor[i], count = 1, cell = InventoryLayout.ArmorStart + i });
+            }
+            p.guarding = tick >= 35 && tick < 60;
+            p.crouched = tick >= 46 && tick < 60;
+            if (tick == 60)
+            {
+                p.inventory.Remove(p.Quick(1));
+                p.Quick(0).item = (int)Item.Greatblade;
+            }
+            if (tick == 74) p.swing = .36f;
+            p.swing = Mathf.Max(0, p.swing - Step);
+            if (tick == 95) p.carriedCrate = new Crate { id = 1 };
+            view.Render(world.State, player, new Vector2(0, 13), Step, false);
+            if (tick is 19 or 41 or 58 or 68 or 78 or 110) Capture(mode + tick);
+            if (tick == 116) Finish();
         }
 
         private void Goblins()
