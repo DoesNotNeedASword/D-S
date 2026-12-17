@@ -1,7 +1,6 @@
-"""Generate the reference props and character meshes into the Unity Resources folder."""
+"""Generate the reference props into the Unity Resources folder."""
 from math import sin, cos, pi
 from modeling import Model, DEST, palette
-from characters import actor
 from equipment import equipment, shipping_crate
 
 
@@ -110,9 +109,6 @@ if __name__=="__main__":
     palette()
     palette("TonicGlass", {"violet":"4c9988", "gem":"8dd0a3"})
     palette("WardGlass", {"violet":"bf7737", "gem":"ebba5f"})
-    for asset,kind in [("GoblinRaider","raider"),("CinderShaman","shaman"),("EmberSentinel","sentinel"),
-                       ("Apprentice","apprentice"),("CaravanMerchant","merchant")]:
-        actor(asset,kind)
     equipment()
     shipping_crate()
     sword()

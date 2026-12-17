@@ -1,4 +1,5 @@
 """Render orthographic inventory icons and an art sheet from the editable OBJ meshes."""
+from pathlib import Path
 from math import radians, sin, cos
 from PIL import Image, ImageDraw, ImageFont
 import numpy as np
@@ -8,7 +9,9 @@ from modeling import DEST, PALETTE
 def render(name, size, yaw=-18, elevation=8, overrides=None):
     vertices,faces=[],[]
     colors=list(PALETTE)
-    for line in (DEST/(name+".obj")).read_text().splitlines():
+    path=DEST/(name+".obj")
+    if not path.exists(): path=Path(__file__).parent/"Legacy"/path.name
+    for line in path.read_text().splitlines():
         row=line.split()
         if not row: continue
         if row[0]=="v": vertices.append([float(v) for v in row[1:4]])
@@ -94,10 +97,9 @@ def gallery():
         tile=render(name,(390,420)).resize((227,245),Image.Resampling.LANCZOS)
         image.paste(tile,(cx-114,554),tile)
         draw.text((cx,824),label,fill="#45352e",font=font(23),anchor="mt")
-    image.save(DEST.parents[3]/"Docs"/"ModelSheet.png",optimize=True)
+    image.save(Path(__file__).parent/"Legacy"/"ModelSheet.png",optimize=True)
 
 
 if __name__=="__main__":
     icons()
-    gallery()
 

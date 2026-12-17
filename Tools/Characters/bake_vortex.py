@@ -4,7 +4,6 @@ Blender -b -P bake_vortex.py -- PATH_TO_UNITPIPELINE [source.glb]
 import bpy
 import bmesh
 import json
-import hashlib
 import sys
 import shutil
 import numpy as np
