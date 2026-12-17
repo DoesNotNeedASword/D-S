@@ -26,6 +26,7 @@
 
 ## Где менять реализацию
 
+- [Предметы, мебель и алхимия](Props/README.md). В разделе есть снимки из игры, исходники Blender и команды для сборки моделей и иконок.
 - `Domain/GameWorld.cs` и части `Shop`, `Crafting`, `Expedition` содержат правила хоста. Фазы дня, покупателя, крафта и врагов переходят через явные состояния. `CustomerFactory` создаёт посетителей. Цены, пороги EP и таймеры редактируются в **Prototype Game → Balance**.
 - `Presentation/PlayerInput.cs` определяет контракт `IPlayerInput`. Контроллер уже переключается между игровым вводом и нейтральным вводом в меню и крафте. Тексты RU/EN хранятся в `Resources/PrototypeStrings.json`.
 - [Персонажи, анимации, исходники и проверка производительности](Characters/README.md). Готовые семейства находятся в `Assets/CharacterKit`, модели предметов в `Assets/Prototype/Resources/Atelier`. Дизайн и баланс текущей версии описаны в [диздоке](GameDesign.md). `Presentation/UiFactory.cs` задаёт шрифт, палитру и рамки интерфейса. Физика чаши и ложки на столе находится в `Presentation/WorkbenchView.cs`.
