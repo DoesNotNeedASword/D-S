@@ -27,6 +27,7 @@
 *.pdb
 *.mdb
 *.tmp
+*.blend[0-9]*
 
 # Generated players and local credentials
 *.apk

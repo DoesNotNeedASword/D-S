@@ -4,7 +4,7 @@ from pathlib import Path
 import struct
 import zlib
 
-DEST = Path(__file__).resolve().parents[2] / "Assets/Prototype/Resources/Atelier"
+DEST = Path(__file__).resolve().parent / "Legacy/Atelier"
 PALETTE = {
     "skin": "d99462", "blush": "b67250", "goblin": "94a349", "cheek": "73853b",
     "ear": "b58754", "lip": "664634", "ivory": "f6deae", "eye": "edc65b",
