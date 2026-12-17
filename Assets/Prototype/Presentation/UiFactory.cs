@@ -12,6 +12,7 @@ namespace DungeonsNShops
         public static readonly Color TextColor = new(0.98f, 0.89f, 0.72f);
         private readonly Font customFont = Font.CreateDynamicFontFromOSFont(new[] { "Georgia", "Times New Roman" }, 22);
         private readonly Texture2D[] icons = new Texture2D[Catalog.Count];
+        private readonly Texture2D[] tallIcons = new Texture2D[Catalog.Count];
         private Sprite frame;
         private Texture2D frameTexture;
 
@@ -26,11 +27,13 @@ namespace DungeonsNShops
             return image;
         }
 
-        public void SetIcon(RawImage image, int item)
+        public void SetIcon(RawImage image, int item, bool inBackpack = false)
         {
             image.gameObject.SetActive(Catalog.Valid(item));
             if (!Catalog.Valid(item)) return;
-            var texture = icons[item] ??= Resources.Load<Texture2D>("InventoryArt/" + item);
+            bool tall = inBackpack && (Item)item is Item.Blade or Item.Greatblade;
+            var cache = tall ? tallIcons : icons;
+            var texture = cache[item] ??= Resources.Load<Texture2D>("InventoryArt/" + item + (tall ? "_tall" : ""));
             if (image.texture == texture) return;
             image.texture = texture;
             image.GetComponent<AspectRatioFitter>().aspectRatio = texture.width / (float)texture.height;

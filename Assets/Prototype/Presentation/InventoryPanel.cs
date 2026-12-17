@@ -119,7 +119,7 @@ namespace DungeonsNShops
                     footprints[i].gameObject.SetActive(origin);
                     if (!origin) continue;
                     Position(footprints[i], i, InventoryLayout.Size(item));
-                    ui.SetIcon(packIcons[i], item);
+                    ui.SetIcon(packIcons[i], item, inBackpack: true);
                     itemTitles[i].text = stack.count > 1 ? "×" + stack.count : "";
                     continue;
                 }

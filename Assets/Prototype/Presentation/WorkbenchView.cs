@@ -22,6 +22,7 @@ namespace DungeonsNShops
         private readonly MedievalModels models;
         private readonly List<Ingredient> pieces = new();
         private readonly Rigidbody paddle, pestle;
+        private readonly BrewSurface liquid;
         private readonly Vector3 origin, supply, mortar, pot;
         private Vector3 anchor, grabOffset, previousPaddle;
         private Vector2 paddleCursor;
@@ -50,15 +51,15 @@ namespace DungeonsNShops
                     new Vector3(0.18f, 4.6f, 0.25f), MedievalModels.Oak);
             for (int side = -1; side <= 1; side += 2)
             {
-                Vector3 shelf = origin + new Vector3(side * 2.85f, 1.1f, 1.98f);
-                models.Part(root, "Reagent shelf", shelf, new Vector3(1.35f, 0.095f, 0.53f), MedievalModels.Oak);
+                Vector3 shelf = origin + new Vector3(side * 2.95f, 1.39f, 1.98f);
+                models.Shelf(root, shelf, new Vector3(1.35f, 0.095f, 0.53f), false);
                 for (int jar = 0; jar < 3; jar++)
                 {
                     GameObject prop = new("Reagent bottle");
                     prop.transform.SetParent(root, false);
-                    prop.transform.position = shelf + new Vector3((jar - 1) * 0.40f, 0.20f, -0.04f);
+                    prop.transform.position = shelf + new Vector3((jar - 1) * 0.40f, .213f + jar * .0275f, -0.04f);
                     prop.transform.localScale = new Vector3(0.31f, 0.33f + jar * 0.055f, 0.30f);
-                    models.ItemModel(prop.transform, (side + jar) % 2 == 0 ? Item.Focus : Item.Tonic);
+                    models.ItemModel(prop.transform, jar == 1 ? Item.Focus : (side,jar) switch { (-1,0) => Item.Ward, (1,2) => Item.Brew, _ => Item.Tonic });
                 }
             }
             models.Table(root, origin + Vector3.down * 0.85f, new Vector3(4.8f, 0.85f, 1.75f), true);
@@ -66,17 +67,17 @@ namespace DungeonsNShops
             top.transform.SetParent(root);
             top.transform.position = origin + Vector3.down * 0.09f;
             top.GetComponent<BoxCollider>().size = new Vector3(4.8f, 0.18f, 1.75f);
-            models.Vessel(root, "Mortar zone", mortar, false);
-            models.Vessel(root, "Cauldron zone", pot, true);
-            models.Vessel(root, "Ingredient tray", supply - Vector3.up * 0.18f, false, 0.7f);
-            GameObject grinder = models.Paddle(root, mortar);
-            grinder.name = "Grinding pestle";
+            models.Tool(root, "Mortar zone", mortar, "Mortar");
+            var cauldron = models.Tool(root, "Cauldron zone", pot, "Cauldron");
+            liquid = new BrewSurface(cauldron.transform);
+            models.Tool(root, "Ingredient tray", supply - Vector3.up * .2f, "Tray");
+            GameObject grinder = models.Tool(root, "Grinding pestle", mortar, "Pestle");
             pestle = grinder.AddComponent<Rigidbody>();
             pestle.useGravity = false;
             pestle.constraints = RigidbodyConstraints.FreezePositionX | RigidbodyConstraints.FreezePositionZ | RigidbodyConstraints.FreezeRotation;
             pestle.interpolation = RigidbodyInterpolation.Interpolate;
 
-            GameObject spoon = models.Paddle(root, pot);
+            GameObject spoon = models.Tool(root, "Stirring paddle", pot, "Spoon");
             paddle = spoon.AddComponent<Rigidbody>();
             paddle.useGravity = false;
             paddle.constraints = RigidbodyConstraints.FreezePositionY | RigidbodyConstraints.FreezeRotation;
@@ -147,8 +148,11 @@ namespace DungeonsNShops
             pestle.gameObject.SetActive(grindable);
             if (!grindable) grinding = false;
             paddle.gameObject.SetActive(session.step == CraftStep.Stir);
-            camera.transform.SetPositionAndRotation(origin + new Vector3(0, 1.18f, -4.22f), Quaternion.Euler(8, 0, 0));
+            liquid.Show(session, paddle.position - pot);
+            camera.transform.SetPositionAndRotation(origin + new Vector3(0, 1.44f, -4.20f), Quaternion.Euler(11.5f, 0, 0));
         }
+
+        public void Dispose() => liquid.Dispose();
 
         public void Hide()
         {

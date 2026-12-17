@@ -104,7 +104,12 @@ namespace DungeonsNShops
             try
             {
                 if (!cam) Setup();
-                if (mode == "Stress") Stress();
+                if (mode == "Props")
+                {
+                    PropReview.Capture(view, world.State, player, cam);
+                    Finish();
+                }
+                else if (mode == "Stress") Stress();
                 else if (mode == "Shop") Shop();
                 else if (mode == "Humans") Humans();
                 else if (mode == "Goblins") Goblins();
