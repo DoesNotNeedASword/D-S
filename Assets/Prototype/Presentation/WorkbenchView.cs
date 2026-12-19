@@ -25,10 +25,13 @@ namespace DungeonsNShops
         private readonly BrewSurface liquid;
         private readonly Vector3 origin, supply, mortar, pot;
         private Vector3 anchor, grabOffset, previousPaddle;
-        private Vector2 paddleCursor;
-        private bool grinding, stirring, pestleRaised;
+        private Vector2 paddleCursor, pestleCursor;
+        private Vector3 previousGrindingOffset;
+        private float grindingDegrees;
+        private bool completedTurn;
+        private bool grinding, stirring;
         private int sessionId, grabbed = -1, mortarIndex = -1;
-        private float pestleTarget, nextPestle;
+        private float nextPestle;
         private float pendingStir;
         internal Func<(Ray ray, bool pressed, bool held)> PointerOverride { get; set; }
 
@@ -74,7 +77,7 @@ namespace DungeonsNShops
             GameObject grinder = models.Tool(root, "Grinding pestle", mortar, "Pestle");
             pestle = grinder.AddComponent<Rigidbody>();
             pestle.useGravity = false;
-            pestle.constraints = RigidbodyConstraints.FreezePositionX | RigidbodyConstraints.FreezePositionZ | RigidbodyConstraints.FreezeRotation;
+            pestle.constraints = RigidbodyConstraints.FreezePositionY | RigidbodyConstraints.FreezeRotation;
             pestle.interpolation = RigidbodyInterpolation.Interpolate;
 
             GameObject spoon = models.Tool(root, "Stirring paddle", pot, "Spoon");
@@ -119,7 +122,7 @@ namespace DungeonsNShops
                         tray = tray
                     });
                 }
-                ResetBody(pestle, mortar + Vector3.up * 0.24f);
+                ResetBody(pestle, mortar + Vector3.up * .06f);
                 ResetBody(paddle, pot + Vector3.right * 0.17f);
                 previousPaddle = paddle.position;
             }
@@ -146,7 +149,11 @@ namespace DungeonsNShops
             }
 
             pestle.gameObject.SetActive(grindable);
-            if (!grindable) grinding = false;
+            if (!grindable)
+            {
+                EndGrinding();
+                nextPestle = 0;
+            }
             paddle.gameObject.SetActive(session.step == CraftStep.Stir);
             liquid.Show(session, paddle.position - pot);
             camera.transform.SetPositionAndRotation(origin + new Vector3(0, 1.44f, -4.20f), Quaternion.Euler(11.5f, 0, 0));
@@ -175,24 +182,26 @@ namespace DungeonsNShops
                 return;
             }
 
-            if (pestle.gameObject.activeSelf && pressed &&
-                new Bounds(pestle.position + Vector3.up * 0.45f, new Vector3(0.22f, 0.54f, 0.28f)).IntersectRay(ray))
+            if (pestle.gameObject.activeSelf)
             {
-                grinding = true;
-                pestleRaised = false;
-            }
-
-            if (grinding && CursorOnTable(ray, mortar.z, out Vector3 toolPoint))
-                pestleTarget = Mathf.Clamp(toolPoint.y - 0.50f, mortar.y - 0.02f, mortar.y + 0.49f);
-            if (!held) grinding = false;
-
-            if (grinding && pestle.position.y > mortar.y + 0.25f)
-                pestleRaised = true;
-            if (grinding && pestleRaised && pestle.position.y < mortar.y + 0.085f && Time.unscaledTime >= nextPestle)
-            {
-                pestleRaised = false;
-                nextPestle = Time.unscaledTime + 0.23f;
-                submit(ActionKind.GrindIngredient, mortarIndex);
+                if (pressed && new Bounds(pestle.position + Vector3.up * .32f,
+                    new Vector3(.38f, .54f, .38f)).IntersectRay(ray))
+                {
+                    grinding = true;
+                    previousGrindingOffset = Vector3.zero;
+                }
+                if (!held) EndGrinding();
+                if (grinding && CursorOnTable(ray, mortar.z, out Vector3 toolPoint))
+                {
+                    Vector2 offset = new(toolPoint.x - mortar.x, toolPoint.y - mortar.y - .36f);
+                    pestleCursor = Vector2.ClampMagnitude(offset * .66f, .14f);
+                }
+                if (completedTurn && Time.unscaledTime >= nextPestle)
+                {
+                    completedTurn = false;
+                    nextPestle = Time.unscaledTime + .25f;
+                    submit(ActionKind.GrindIngredient, mortarIndex);
+                }
             }
 
             if (pressed && !grinding)
@@ -301,12 +310,7 @@ namespace DungeonsNShops
                     ResetBody(piece.body, Rest(piece));
                 }
 
-            if (pestle.gameObject.activeSelf)
-            {
-                float targetY = grinding ? pestleTarget : mortar.y + 0.24f;
-                pestle.AddForce(Vector3.up * ((targetY - pestle.position.y) * 145 - pestle.linearVelocity.y * 17),
-                    ForceMode.Acceleration);
-            }
+            if (pestle.gameObject.activeSelf) RotatePestle();
 
             if (!paddle.gameObject.activeSelf) return;
             if (stirring)
@@ -325,10 +329,46 @@ namespace DungeonsNShops
             previousPaddle = paddle.position;
         }
 
+        private void RotatePestle()
+        {
+            // Project a mouse circle onto the horizontal plane of the mortar. Count
+            // actual travel of the weighted tool, not motion of the pointer.
+            Vector3 target = grinding ? new Vector3(pestleCursor.x, 0, pestleCursor.y) : Vector3.zero;
+            Vector3 offset = Vector3.ProjectOnPlane(pestle.position - mortar, Vector3.up);
+            pestle.AddForce((target - offset) * 180 - pestle.linearVelocity * 21, ForceMode.Acceleration);
+            pestle.MoveRotation(Quaternion.FromToRotation(Vector3.up, Vector3.up + offset * 1.85f));
+            if (!grinding) return;
+            if (offset.sqrMagnitude < .0025f)
+            {
+                previousGrindingOffset = Vector3.zero;
+                grindingDegrees = 0;
+                return;
+            }
+            if (previousGrindingOffset != Vector3.zero)
+            {
+                // A back-and-forth stroke cancels itself. Both directions work.
+                grindingDegrees += Vector3.SignedAngle(previousGrindingOffset, offset, Vector3.up);
+                if (Mathf.Abs(grindingDegrees) >= 360)
+                {
+                    grindingDegrees -= Mathf.Sign(grindingDegrees) * 360;
+                    completedTurn = true;
+                }
+            }
+            previousGrindingOffset = offset;
+        }
+
+        private void EndGrinding()
+        {
+            grinding = completedTurn = false;
+            grindingDegrees = 0;
+            pestleCursor = Vector2.zero;
+        }
+
         public void ResetGesture()
         {
             grabbed = -1;
-            grinding = stirring = false;
+            EndGrinding();
+            stirring = false;
             pendingStir = 0;
         }
 

@@ -190,14 +190,18 @@ namespace DungeonsNShops
                         if (gestureAt == 0)
                         {
                             gestureAt = Time.timeAsDouble;
-                            pointer = (CameraRay(pestle.transform.position + Vector3.up * 0.49f), true, true);
+                            pointer = (CameraRay(pestle.transform.position + Vector3.up * .30f), true, true);
                             if (Application.isBatchMode) Capture("PrototypeWorkbench");
                             return;
                         }
 
                         Vector3 center = GameObject.Find("Mortar zone").transform.position;
-                        float beat = (float)(Time.timeAsDouble - gestureAt) % 0.86f;
-                        pointer = (CameraRay(center + Vector3.up * (beat < 0.43f ? 1f : 0.49f)), false, true);
+                        float time = (float)(Time.timeAsDouble - gestureAt);
+                        float angle = (time - 1) * 7;
+                        if (time < 1) Check(brew.pieces[0].presses == 0, "vertical strokes must not grind");
+                        Vector3 handle = center + Vector3.up * .36f;
+                        Vector3 orbit = new(time < 1 ? 0 : Mathf.Cos(angle) * .24f, Mathf.Sin(angle) * .24f, 0);
+                        pointer = (CameraRay(handle + orbit), false, true);
                     }
                     else if (stage == 9 && FindButton("craft.finish") != null && GameObject.Find("Stirring paddle") != null)
                     {

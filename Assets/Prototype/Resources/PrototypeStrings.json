@@ -867,8 +867,8 @@
     },
     {
       "key": "craft.grind",
-      "ru": "{0} в ступке · пестиком вверх и вниз {1}/{2}. Можно сразу переложить в котёл. В котле {3}/{4}.",
-      "en": "{0} in mortar · raise and press the pestle {1}/{2}. Or add it raw. Added {3}/{4}."
+      "ru": "{0} в ступке · ведите пестик по кругу · {1}/{2} оборота. Можно сразу переложить в котёл. В котле {3}/{4}.",
+      "en": "{0} in mortar · circle the pestle · {1}/{2} turns. Or add it raw. Added {3}/{4}."
     },
     {
       "key": "craft.ground",
