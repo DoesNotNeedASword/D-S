@@ -8,6 +8,11 @@ Baseline inspected on 2026-11-04. The initial workspace had no Git metadata. Dev
 - Sources include ProjectVersion.txt, Packages/manifest.json, EditorBuildSettings.asset, QualitySettings.asset and Assets.
 - The versioned design source is Docs/GameDesign.md, synchronized with the adjacent Docs/GDD_Lavka_i_Podzemelye_v0_5.md. Sections 13 and 17 define the playable MVP.
 
+## Item Workshop, 2026-12-21
+
+- [Workshop guide, file map and checks](../Items/README.md). Use **Tools → Items → Item Workshop** and **Tools → Items → Validate Workshop**. Core and Xlsx have no engine references. Runtime asset providers live in Game.Items.Unity. Only Game.Items.Editor depends on UnityEditor.
+- The workshop uses string IDs and schema version 1. The prototype's numeric catalog and version 11 world saves remain unchanged.
+
 ## Prototype update, 2026-12-20
 
 - [Playable controls](../Prototype.md), [furniture and storage](../Furniture.md), [shopper decisions](../Market.md), [dungeon generation](../Dungeon.md), [combat](../Combat.md) and [raid art](../RaidArt.md) describe the current implementation.
