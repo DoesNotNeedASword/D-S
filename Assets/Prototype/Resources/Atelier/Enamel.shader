@@ -5,6 +5,7 @@ Shader "DungeonsNShops/Enamel"
         [MainTexture] _BaseMap ("Painted atlas", 2D) = "white" {}
         [MainColor] _BaseColor ("Accent",Color) = (1,1,1,1)
         _SurfaceKind ("Finish", Float) = 0
+        _StringOffset ("Bowstring pull", Vector) = (0,0,0,0)
     }
     SubShader
     {
@@ -25,6 +26,7 @@ Shader "DungeonsNShops/Enamel"
             CBUFFER_START(UnityPerMaterial)
                 half4 _BaseColor;
                 half _SurfaceKind;
+                float4 _StringOffset;
             CBUFFER_END
             struct Varyings
             {
@@ -38,6 +40,8 @@ Shader "DungeonsNShops/Enamel"
             Varyings Vert(float3 p : POSITION, float3 normal : NORMAL, float2 uv : TEXCOORD0)
             {
                 Varyings o;
+                // Only the central ring of the string follows the nock.
+                if (_SurfaceKind < 0 && abs(p.x) > .25 && abs(p.y) < .001) p += _StringOffset.xyz;
                 o.world = TransformObjectToWorld(p);
                 o.position = TransformWorldToHClip(o.world);
                 o.normal = TransformObjectToWorldNormal(normal);

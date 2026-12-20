@@ -1,0 +1,15 @@
+{
+  "triangles": 1800,
+  "vertices": 902,
+  "raw": [
+    0.883,
+    0.906,
+    0.886
+  ],
+  "bounds": [
+    1,
+    1,
+    1
+  ],
+  "source_sha256": "a1871d42560b62dd325cd2f2c3ac4d5abdd64441f83ace5c25086c377c4f8ccf"
+}

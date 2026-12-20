@@ -19,5 +19,9 @@
   "CoalHeart": {"sheet":"Gear.png","cell":[846,417,403,397],"target":2100,"size":[0.88,0.9,0.8]},
   "SpringTrap": {"sheet":"Gear.png","cell":[6,835,402,410],"target":3300,"size":[1,0.31,1],"rotation":[-36.5,0,0]},
   "Greatblade": {"sheet":"Gear.png","cell":[474,792,291,461],"target":2700,"size":[0.505,1.2,0.126],"pivot":0.471,"rotation":[14.3,0,-1]},
-  "CoinStack": {"sheet":"Gear.png","cell":[824,805,417,445],"target":1150,"size":[1,1,1],"rotation":[-27.8,0,0]}
+  "CoinStack": {"sheet":"Gear.png","cell":[824,805,417,445],"target":1150,"size":[1,1,1],"rotation":[-27.8,0,0]},
+  "ShardBomb": {"sheet":"ShardBomb.png","cell":[270,0,1000,1024],"target":1800,"size":[1,1,1]},
+  "FrostBomb": {"sheet":"FrostBomb.png","cell":[0,0,1254,1254],"target":2200,"size":[0.91,1,0.91]},
+  "FireBomb": {"sheet":"FireBomb.png","cell":[0,0,1312,1199],"target":2200,"size":[0.8,1,0.8]},
+  "GasBomb": {"sheet":"GasBomb.png","cell":[0,0,1218,1292],"target":1800,"size":[0.68,1,0.68]}
 }
