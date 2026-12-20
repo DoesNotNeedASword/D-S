@@ -27,9 +27,10 @@ namespace DungeonsNShops
             items.RemoveAll(f => f.id == next.id);
             items.Add(next);
             var graph = new ShopNavigation(items);
-            var till = items.Find(f => f.kind == Site.Register).Point(CustomerRoute.Checkout);
             accessible = false;
-            if (graph.Find(till, CustomerRoute.Entrance) == null) return false;
+            foreach (var till in items)
+                if (till.kind == Site.Register && graph.Find(till.Point(CustomerRoute.Checkout), CustomerRoute.Entrance) == null)
+                    return false;
             foreach (var shelf in items)
             {
                 if (shelf.kind != Site.Shelf) continue;
@@ -37,7 +38,7 @@ namespace DungeonsNShops
                 var end = shelf.Point(CustomerRoute.ShelfEnd);
                 Vector3 edge = shelf.Rotation * Vector3.right * .2f;
                 if (!graph.Line(start + edge, end - edge) || graph.Find(CustomerRoute.Entrance, start) == null ||
-                    graph.Find(end, till) == null) return false;
+                    graph.Find(end, CustomerRoute.Entrance) == null) return false;
             }
             accessible = true;
             return true;

@@ -1,9 +1,79 @@
 {
   "entries": [
     {
+      "key": "layout.hold",
+      "ru": "Зажмите {0} для переноса",
+      "en": "Hold {0} to move"
+    },
+    {
+      "key": "price.edit",
+      "ru": "Установить цену",
+      "en": "Set price"
+    },
+    {
+      "key": "price.aim",
+      "ru": "Наведитесь на товар",
+      "en": "Aim at an item"
+    },
+    {
+      "key": "price.suggest",
+      "ru": "Рекомендуемая цена  {0}",
+      "en": "Suggested price  {0}"
+    },
+    {
+      "key": "price.fill",
+      "ru": "Подставить",
+      "en": "Use price"
+    },
+    {
+      "key": "price.current",
+      "ru": "На полке {0} шт.  ·  {1}  ·  {2}",
+      "en": "{0} on display  ·  {1}  ·  {2}"
+    },
+    {
+      "key": "price.supply",
+      "ru": "Спрос {0}%  ·  Поставка по {1} шт.",
+      "en": "Demand {0}%  ·  Lots of {1}"
+    },
+    {
+      "key": "price.brewSupply",
+      "ru": "Спрос {0}%  ·  Собственная варка",
+      "en": "Demand {0}%  ·  Shop brew"
+    },
+    {
+      "key": "price.autoValue",
+      "ru": "По рынку · {0}",
+      "en": "Track market · {0}"
+    },
+    {
+      "key": "price.save",
+      "ru": "Сохранить · {0}",
+      "en": "Save · {0}"
+    },
+    {
+      "key": "price.zero",
+      "ru": "Минимум 1 медная",
+      "en": "Minimum 1 copper"
+    },
+    {
+      "key": "meter.hp",
+      "ru": "HP",
+      "en": "HP"
+    },
+    {
+      "key": "meter.sp",
+      "ru": "SP",
+      "en": "SP"
+    },
+    {
+      "key": "meter.ep",
+      "ru": "EP",
+      "en": "EP"
+    },
+    {
       "key": "bind.furniture",
-      "ru": "Перенос мебели",
-      "en": "Move furniture"
+      "ru": "Перенос мебели (удерживать)",
+      "en": "Move furniture (hold)"
     },
     {
       "key": "site.Chest",
@@ -69,11 +139,6 @@
       "key": "error.layoutTrading",
       "ru": "Дождитесь, пока покупатель выйдет из лавки.",
       "en": "Wait until the shopper leaves the shop."
-    },
-    {
-      "key": "layout.table",
-      "ru": "{0} переместить стол",
-      "en": "{0} move table"
     },
     {
       "key": "title",
@@ -317,8 +382,8 @@
     },
     {
       "key": "site.Warehouse",
-      "ru": "Складские ящики",
-      "en": "Warehouse crates"
+      "ru": "Складской стеллаж",
+      "en": "Storage rack"
     },
     {
       "key": "site.Register",
@@ -452,7 +517,7 @@
     },
     {
       "key": "price.auto",
-      "ru": "Актуальная цена",
+      "ru": "По рынку",
       "en": "Market price"
     },
     {
@@ -687,8 +752,8 @@
     },
     {
       "key": "hud.shopControls",
-      "ru": "{0} действие · {1} взять товар · {2} бросить ящик · {3} рюкзак · {4} мебель",
-      "en": "{0} interact · {1} take goods · {2} throw crate · {3} backpack · {4} furniture"
+      "ru": "{0} действие · {1} взять товар · {2} бросить ящик · {3} рюкзак · {4} удерживать для переноса",
+      "en": "{0} interact · {1} take goods · {2} throw crate · {3} backpack · hold {4} to move"
     },
     {
       "key": "hud.crateActive",
@@ -709,11 +774,6 @@
       "key": "hud.stock",
       "ru": "[{0}] Выложить 1  ·  Удерживать — всё  ·  Полка {1}/{2}, единица занимает {3}",
       "en": "[{0}] Stock one  ·  Hold to stock all  ·  Shelf {1}/{2}, {3} slots per item"
-    },
-    {
-      "key": "hud.shelfPrices",
-      "ru": "Ценники полки · занято {0}/{1}",
-      "en": "Shelf prices · {0}/{1} slots used"
     },
     {
       "key": "hud.placeCrate",
@@ -779,16 +839,6 @@
       "key": "money.copperName",
       "ru": "Медь",
       "en": "Copper"
-    },
-    {
-      "key": "price.details",
-      "ru": "{0} ×{1} · {2} сл. / ед. · Рынок {3} · Ценник {4}",
-      "en": "{0} ×{1} · {2} slots / unit · Market {3} · Tag {4}"
-    },
-    {
-      "key": "price.apply",
-      "ru": "Сохранить ручную",
-      "en": "Save manual price"
     },
     {
       "key": "price.retrieve",
@@ -981,8 +1031,13 @@
       "en": "Buy pocket {0} for {1}"
     },
     {
+      "key": "site.Sign",
+      "ru": "Вывеска",
+      "en": "Shop sign"
+    },
+    {
       "key": "site.Bin",
-      "ru": "Утиль",
+      "ru": "Мусорка",
       "en": "Discard bin"
     },
     {

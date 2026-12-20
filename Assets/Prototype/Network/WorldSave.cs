@@ -66,7 +66,8 @@ namespace DungeonsNShops
             state.benchBottles ??= new();
             if (state.version < 8 || state.furniture == null || state.furniture.Count == 0)
                 state.furniture = ShopLayout.Defaults();
-            if (state.version == 7) state.version = WorldState.CurrentVersion;
+            state.crafts = new();
+            if (state.version is 7 or 8) state.version = WorldState.CurrentVersion;
             if (state.version == WorldState.CurrentVersion)
                 return state.market.Length == Catalog.Count ? state : null;
             if (state.version is 5 or 6 && state.market.Length == (state.version == 5 ? 14 : 15))
@@ -76,7 +77,6 @@ namespace DungeonsNShops
                 for (int i = previous; i < Catalog.Count; i++) state.market[i] = Catalog.Get(i).BaseValue;
                 if (state.version == 5)
                     foreach (var player in state.players) player.armorPower = player.ward > 0 ? 40 : 0;
-                state.craft = null;
                 state.version = WorldState.CurrentVersion;
                 return state;
             }
@@ -124,7 +124,6 @@ namespace DungeonsNShops
                 }
                 player.crateActive = player.carriedCrate?.id > 0;
             }
-            state.craft = null;
             state.version = WorldState.CurrentVersion;
             return state;
         }
@@ -145,7 +144,6 @@ namespace DungeonsNShops
             foreach (Crate crate in state.warehouse) crate.rackSlot = -1;
             // Version 1 quotes did not reserve stock or collect any payment.
             state.customer = null;
-            state.craft = null;
         }
     }
 }

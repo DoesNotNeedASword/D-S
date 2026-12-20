@@ -40,7 +40,7 @@ namespace DungeonsNShops
                 player.ready = false;
             }
 
-            State.craft = null;
+            State.crafts.Clear();
             FillRack();
             if (State.customer?.id <= 0) State.customer = null;
             RestoreMarket();
@@ -92,8 +92,7 @@ namespace DungeonsNShops
             player.movingFurniture = 0;
             player.online = false;
             player.ready = false;
-            if (State.craft?.owner == id)
-                State.craft = null;
+            State.crafts.RemoveAll(c => c.owner == id);
 
             // A disconnected explorer can reconnect to the same raid until dawn.
             Dirty = true;
@@ -177,7 +176,7 @@ namespace DungeonsNShops
             player.ward = Mathf.Max(0, player.ward - delta);
             player.fireWard = Mathf.Max(0, player.fireWard - delta);
             bool live = control.expires > 0 && !player.ready && player.night != NightChoice.Sleeping;
-            bool canWalk = live && State.craft?.owner != player.id;
+            bool canWalk = live && State.CraftFor(player.id) == null;
             Vector2 axes = canWalk ? Vector2.ClampMagnitude(input.axes, 1) : Vector2.zero;
             player.crouched = canWalk && input.crouch && player.position.y <= 0.001f;
             bool sprint = canWalk && !player.crouched && input.sprint && axes.sqrMagnitude > 0 && player.sp >= 1;
@@ -225,7 +224,7 @@ namespace DungeonsNShops
 
         private string Schedule(PlayerState player, ActionKind kind)
         {
-            if (State.phase != DayPhase.Night || player.zone != Zone.Shop || State.craft?.owner == player.id)
+            if (State.phase != DayPhase.Night || player.zone != Zone.Shop || State.CraftFor(player.id) != null)
                 return "error.night";
             if (kind == ActionKind.Sleep)
             {
@@ -256,7 +255,7 @@ namespace DungeonsNShops
             State.phase = DayPhase.Preparation;
             State.raid = null;
             State.customer = null;
-            State.craft = null;
+            State.crafts.Clear();
             RollMarket();
 
             for (int i = 0; i < State.deliveries.Count;)

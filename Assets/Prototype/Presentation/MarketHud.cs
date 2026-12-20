@@ -21,7 +21,7 @@ namespace DungeonsNShops
             var day = world.demand;
             var buyer = world.customer?.id > 0 ? world.customer : null;
             int stamp = HashCode.Combine(world.day, day.news, buyer?.id, buyer?.phase, buyer?.collected,
-                buyer?.notes?.Count, language.Russian, buyer?.price);
+                buyer?.notes?.Count, language.Code, buyer?.price);
             if (marketHud && marketHud.gameObject.activeSelf && stamp == marketStamp) return;
             marketStamp = stamp;
             if (!marketHud)

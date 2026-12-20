@@ -8,6 +8,7 @@ namespace DungeonsNShops
     public sealed class Furnishing
     {
         public int id, turns, rack, revision;
+        public bool decorated;
         public Site kind;
         public Vector3 position;
         public List<InventoryStack> contents = new();
@@ -38,10 +39,15 @@ namespace DungeonsNShops
     internal static class ShopLayout
     {
         public static readonly Site[] Services = { Site.Bank, Site.Supplier, Site.Gate, Site.Carpenter };
-        public static readonly Site[] Offers = { Site.Chest, Site.Cabinet, Site.Table, Site.Bed, Site.Shelf };
+        public static readonly Site[] Offers = {
+            Site.Chest, Site.Cabinet, Site.Shelf, Site.Warehouse, Site.Bench, Site.Bin,
+            Site.Bed, Site.Table, Site.Register, Site.Sign, Site.Decor
+        };
         public static int Price(Site kind) => kind switch
         {
-            Site.Chest => 30, Site.Cabinet => 45, Site.Table => 20, Site.Bed => 55, Site.Shelf => 65, _ => 0
+            Site.Chest => 30, Site.Cabinet => 45, Site.Table => 20, Site.Bed => 55, Site.Shelf => 65,
+            Site.Bench => 90, Site.Bin => 15, Site.Warehouse => 80,
+            Site.Register => 75, Site.Sign => 25, Site.Decor => 10, _ => 0
         };
 
         public static List<Furnishing> Defaults()
@@ -59,10 +65,10 @@ namespace DungeonsNShops
             return items;
         }
 
-        private static int DisplayCount(WorldState world)
+        public static int PieceCount(this WorldState world, Site kind)
         {
             int count = 0;
-            foreach (var f in world.furniture) if (f.kind == Site.Shelf) count++;
+            foreach (var f in world.furniture) if (f.kind == kind) count++;
             return count;
         }
 
@@ -139,7 +145,7 @@ namespace DungeonsNShops
             float reach = Mathf.Clamp(height / Mathf.Tan(Mathf.Clamp(pitch, 10, 85) * Mathf.Deg2Rad), 1, 4.25f);
             var point = player.position + Quaternion.Euler(0, yaw, 0) * Vector3.forward * reach;
             return new Furnishing { id = id, kind = source?.kind ?? (Site)(-id), turns = player.furnitureTurns,
-                rack = source?.rack ?? (id == -(int)Site.Shelf ? DisplayCount(state) : 0),
+                rack = source?.rack ?? state.PieceCount((Site)(-id)),
                 position = new Vector3(Mathf.Round(point.x * 4) / 4, 0, Mathf.Round(point.z * 4) / 4) };
         }
 

@@ -45,6 +45,7 @@ namespace DungeonsNShops
                     placed[f.id] = view = (root, title, f.kind);
                     displayedPhase = (DayPhase)(-1);
                 }
+                if (f.kind == Site.Decor) decorations[f.id].SetActive(f.rack == 0 ? world.decorated : f.decorated);
                 bool moving = world.Moving(f.id);
                 view.root.gameObject.SetActive(!moving);
                 if (moving) ShowReservation(f);
@@ -147,8 +148,8 @@ namespace DungeonsNShops
                     Box(root, "Sign post", Vector3.up * .77f, new Vector3(.12f, 1.55f, .12f), Wood);
                     if (!ghost)
                     {
-                        sign = board;
-                        signLabel = Label(root, "Sign text", new Vector3(0, 1.42f, -.1f), .022f);
+                        signs[f.id] = (board.GetComponent<Renderer>(),
+                            Label(root, "Sign text", new Vector3(0, 1.42f, -.1f), .022f));
                     }
                     break;
                 case Site.Decor:
@@ -156,7 +157,7 @@ namespace DungeonsNShops
                     var herb = Box(root, "Decoration", Vector3.up * 1.1f, new Vector3(.6f, .8f, .6f), Gold);
                     herb.GetComponent<Renderer>().enabled = false;
                     models.ItemModel(herb.transform, Item.Herb);
-                    if (!ghost) decoration = herb;
+                    if (!ghost) decorations[f.id] = herb;
                     break;
                 case Site.Bin:
                     models.Bin(root, Vector3.zero);

@@ -9,21 +9,31 @@ namespace DungeonsNShops
     {
         public int StorageId { get; set; }
 
-        public bool CanViewStorage(WorldState state, PlayerState player) =>
-            site is not (Site.Chest or Site.Cabinet) ||
-            (!state.Moving(StorageId) && state.furniture.Exists(f => f.id == StorageId && f.Storage && f.Near(player.position)));
+        public bool CanViewSite(WorldState state, PlayerState player)
+        {
+            if (site is Site.Chest or Site.Cabinet)
+                return !state.Moving(StorageId) && state.furniture.Exists(f => f.id == StorageId && f.Storage && f.Near(player.position));
+            if (site is not (Site.Shelf or Site.Bench)) return true;
+            var piece = state.Piece(site, Display);
+            return piece != null && !state.Moving(piece.id) && piece.Near(player.position) &&
+                (site != Site.Shelf || PriceLine(state) != null);
+        }
 
         private void Carpenter(WorldState state, Action close)
         {
             ui.Label(panel, T("layout.sale", Currency(state.money)), 62);
+            RectTransform row = null;
+            int index = 0;
             foreach (var offer in ShopLayout.Offers)
             {
+                if (index++ % 2 == 0) row = ui.Row(panel, 54);
                 int price = ShopLayout.Price(offer);
                 string label = T("site." + offer) + "    ·    " + Currency(price);
                 if (offer == Site.Shelf) label += "    ·    " + T("layout.capacity", ShopShelf.Capacity);
                 if (offer is Site.Chest or Site.Cabinet) label += "    ·    8 × 5";
-                ui.Button(panel, label, () => { command(ActionKind.BuyFurniture, (int)offer, 0); close(); }, 55)
-                    .interactable = state.money >= price;
+                var button = ui.Button(row, label, () => { command(ActionKind.BuyFurniture, (int)offer, 0); close(); }, 54);
+                button.GetComponent<LayoutElement>().preferredWidth = 355;
+                button.interactable = state.money >= price;
             }
         }
 

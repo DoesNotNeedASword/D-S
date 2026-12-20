@@ -22,7 +22,16 @@ namespace DungeonsNShops
 
     public static class ShopTargets
     {
-        public const int RackSlots = 24;
+        public const int SlotsPerRack = 12;
+
+        // Existing saves alternate slots on the first two racks. Extra racks append twelve slots each.
+        public static int RackOf(int slot) => slot < 2 * SlotsPerRack ? slot % 2 : slot / SlotsPerRack;
+        public static Vector3 StoredPosition(Furnishing rack, int slot)
+        {
+            if (rack.rack < 2) return rack.Point(CratePosition(slot));
+            int local = slot % SlotsPerRack;
+            return rack.Point(CratePosition(2 * local + 1));
+        }
         private const float Range = 3.1f;
 
         public static readonly Vector3 CrateSize = new(0.52f, 0.4f, 0.73f);
@@ -70,10 +79,10 @@ namespace DungeonsNShops
 
             foreach (Crate crate in world.warehouse)
             {
-                if (holdingCrate || crate.rackSlot < 0 || crate.rackSlot >= RackSlots) continue;
-                var rack = world.Piece(Site.Warehouse, crate.rackSlot % 2);
+                if (holdingCrate || crate.rackSlot < 0) continue;
+                var rack = world.Piece(Site.Warehouse, RackOf(crate.rackSlot));
                 if (world.Moving(rack.id)) continue;
-                Consider(new Bounds(rack.Point(CratePosition(crate.rackSlot)), rack.Extent(CrateSize)),
+                Consider(new Bounds(StoredPosition(rack, crate.rackSlot), rack.Extent(CrateSize)),
                     new ShopTarget(ShopTargetKind.Crate, Site.Warehouse, crate.id));
             }
 
@@ -90,17 +99,16 @@ namespace DungeonsNShops
                     }
                 }
 
-            var bench = world.Piece(Site.Bench);
-            if (!holdingCrate && !world.Moving(bench.id))
-                for (int i = 0; i < Mathf.Min(BenchDrop.Visible, world.benchBottles.Count); i++)
-                    Consider(new Bounds(bench.Point(BenchDrop.Position(i)), new Vector3(.18f, .27f, .18f)),
-                        new ShopTarget(ShopTargetKind.Brew, Site.Bench, world.benchBottles[i].id));
+            if (!holdingCrate && world.benchBottles.Count > 0)
+                foreach (var bottle in BenchDrop.VisibleBottles(world))
+                    Consider(new Bounds(bottle.point, new Vector3(.18f, .27f, .18f)),
+                        new ShopTarget(ShopTargetKind.Brew, Site.Bench, bottle.drop.id));
 
             Customer buyer = world.customer;
             if (buyer?.phase == CustomerPhase.Checkout && buyer.payment != null)
                 for (int i = 0; i < buyer.payment.Length; i++)
                     if ((buyer.collected & (1 << i)) == 0)
-                        Consider(new Bounds(world.Piece(Site.Register).Point(CoinPosition(i)), CoinSize), new ShopTarget(ShopTargetKind.Payment, Site.Register, buyer.id, i));
+                        Consider(new Bounds(world.Piece(Site.Register, buyer.checkout).Point(CoinPosition(i)), CoinSize), new ShopTarget(ShopTargetKind.Payment, Site.Register, buyer.id, i));
 
             foreach (Site site in ShopLayout.Services)
                 Consider(Station(site), new ShopTarget(ShopTargetKind.Site, site));

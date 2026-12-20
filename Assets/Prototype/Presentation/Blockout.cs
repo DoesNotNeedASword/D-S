@@ -16,8 +16,8 @@ namespace DungeonsNShops
         private readonly Camera camera;
         private readonly Transform shop, raid, craft;
         private readonly GameObject customer, remote, heldCrate;
-        private GameObject decoration, sign;
-        private TextMesh signLabel;
+        private readonly Dictionary<int, (Renderer board, TextMesh caption)> signs = new();
+        private readonly Dictionary<int, GameObject> decorations = new();
         private Localization language;
         private readonly PartnerOutfit equipment;
         private int lastArchetype = -1;
@@ -102,7 +102,8 @@ namespace DungeonsNShops
 
         public void Render(WorldState state, PlayerState player, Vector2 aim, float delta, bool showHands)
         {
-            bool making = state.craft?.owner == player.id && state.craft.id > 0;
+            var session = state.CraftFor(player.id);
+            bool making = session != null;
             bool inRaid = player.zone == Zone.Raid;
             shop.gameObject.SetActive(!making && !inRaid);
             raid.gameObject.SetActive(!making && inRaid);
@@ -110,7 +111,7 @@ namespace DungeonsNShops
             heldCrate.SetActive(showHands && !making && player.HoldingCrate);
             if (making)
             {
-                workbench.Show(state.craft);
+                workbench.Show(session);
                 teleport = true;
             }
             else
@@ -256,15 +257,17 @@ namespace DungeonsNShops
 
         private void RenderShop(WorldState state, float delta)
         {
-            decoration.SetActive(state.decorated);
-            var bench = state.Piece(Site.Bench);
             foreach (GameObject service in serviceActors)
                 rigged[service].Sample(service.transform.position, false, 0, 0, delta);
             if (displayedPhase != state.phase)
             {
                 displayedPhase = state.phase;
-                Tint(sign.GetComponent<Renderer>(), state.phase == DayPhase.Trading ? AccentGreen : Threat);
-                signLabel.text = language.Text(state.phase == DayPhase.Trading ? "sign.open" : "sign.closed");
+                foreach (var sign in signs.Values)
+                {
+                    if (!sign.board) continue;
+                    Tint(sign.board, state.phase == DayPhase.Trading ? AccentGreen : Threat);
+                    sign.caption.text = language.Text(state.phase == DayPhase.Trading ? "sign.open" : "sign.closed");
+                }
             }
 
             Grow(stock, state.shelf.Used, shop, "Shelf item", Vector3.one, Gold);
@@ -292,7 +295,7 @@ namespace DungeonsNShops
             }
             for (int i = units; i < stock.Count; i++) stock[i].SetActive(false);
 
-            while (crates.Count < ShopTargets.RackSlots)
+            while (crates.Count < state.warehouse.Count)
             {
                 GameObject box = Box(shop, "Crate", Vector3.zero, ShopTargets.CrateSize, Wood);
                 models.Crate(box.transform);
@@ -301,15 +304,14 @@ namespace DungeonsNShops
             int visible = 0;
             foreach (Crate crate in state.warehouse)
             {
-                if (crate.rackSlot < 0 || crate.rackSlot >= crates.Count) continue;
-                GameObject box = crates[crate.rackSlot];
-                var rack = state.Piece(Site.Warehouse, crate.rackSlot % 2);
-                box.SetActive(!state.Moving(rack.id));
-                box.transform.SetPositionAndRotation(rack.Point(ShopTargets.CratePosition(crate.rackSlot)), rack.Rotation);
-                visible |= 1 << crate.rackSlot;
+                if (crate.rackSlot < 0) continue;
+                var rack = state.Piece(Site.Warehouse, ShopTargets.RackOf(crate.rackSlot));
+                if (rack == null || state.Moving(rack.id)) continue;
+                GameObject box = crates[visible++];
+                box.SetActive(true);
+                box.transform.SetPositionAndRotation(ShopTargets.StoredPosition(rack, crate.rackSlot), rack.Rotation);
             }
-            for (int i = 0; i < crates.Count; i++)
-                if ((visible & (1 << i)) == 0) crates[i].SetActive(false);
+            for (int i = visible; i < crates.Count; i++) crates[i].SetActive(false);
 
             foreach (var crate in state.dropped)
             {
@@ -330,19 +332,21 @@ namespace DungeonsNShops
                 UnityEngine.Object.Destroy(looseCrates[id]);
                 looseCrates.Remove(id);
             }
-            int bottleCount = Mathf.Min(BenchDrop.Visible, state.benchBottles.Count);
-            while (brews.Count < bottleCount)
+            while (brews.Count < state.benchBottles.Count)
             {
                 var bottle = Group("Finished potion", shop);
                 bottle.localScale = Vector3.one * .27f;
                 models.ItemModel(bottle, Item.Brew);
                 brews.Add(bottle.gameObject);
             }
-            for (int i = 0; i < brews.Count; i++)
-            {
-                brews[i].SetActive(i < bottleCount && !state.Moving(bench.id));
-                brews[i].transform.position = bench.Point(BenchDrop.Position(i));
-            }
+            int shown = 0;
+            if (state.benchBottles.Count > 0)
+                foreach (var bottle in BenchDrop.VisibleBottles(state))
+                {
+                    brews[shown].SetActive(true);
+                    brews[shown++].transform.position = bottle.point;
+                }
+            for (int i = shown; i < brews.Count; i++) brews[i].SetActive(false);
             RenderShopper(state, delta);
         }
 
@@ -365,7 +369,7 @@ namespace DungeonsNShops
                 if (!active) continue;
                 int denomination = Money.Denomination(buyer.payment[i]);
                 float height = 0.045f + 0.011f * (buyer.payment[i] / denomination);
-                stack.transform.position = state.Piece(Site.Register).Point(ShopTargets.CoinPosition(i)) + Vector3.down * (0.07f - height / 2);
+                stack.transform.position = state.Piece(Site.Register, buyer.checkout).Point(ShopTargets.CoinPosition(i)) + Vector3.down * (0.07f - height / 2);
                 stack.transform.localScale = new Vector3(0.135f, height, 0.135f);
                 Tint(stack.GetComponentInChildren<MeshRenderer>(), denomination == Money.Gold ? new Color(1, .78f, .28f) : denomination == Money.Silver
                     ? new Color(0.72f, 0.80f, 0.85f) : new Color(0.72f, 0.34f, 0.16f));

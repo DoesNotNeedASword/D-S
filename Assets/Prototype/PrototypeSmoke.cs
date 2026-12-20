@@ -16,6 +16,7 @@ namespace DungeonsNShops
         private const string BatchCheck = "PrototypeSmoke.BatchCheck";
         private static GameSession runtime;
         private static TestInput simulatedInput;
+        private static Localization reviewText;
         private static int stage;
         private static double deadline;
         private static double holdUntil, gestureAt;
@@ -85,6 +86,7 @@ namespace DungeonsNShops
                 if (game == null) return;
                 if (stage == 0)
                 {
+                    reviewText = new Localization();
                     Check(HasButton("menu.solo"), "rendered start screen");
                     runtime = GameSession.Host(new Balance(), TestSave());
                     var flags = BindingFlags.Instance | BindingFlags.NonPublic;
@@ -136,7 +138,7 @@ namespace DungeonsNShops
                     FindButton("bench.begin").onClick.Invoke();
                     stage++;
                 }
-                else if (stage >= 5 && stage <= 10 && runtime.State.craft != null)
+                else if (stage >= 5 && stage <= 10 && runtime.State.CraftAt(0) != null)
                 {
                     WorkbenchView bench = Workbench(game);
                     bench.PointerOverride ??= () =>
@@ -147,7 +149,7 @@ namespace DungeonsNShops
                     };
                     // Editor updates may run several times between player frames.
                     if (pointer.pressed) return;
-                    StationSession brew = runtime.State.craft;
+                    StationSession brew = runtime.State.CraftAt(0);
                     if (stage == 5 || stage == 7 || stage == 8)
                     {
                         int index = stage == 8 ? 1 : 0;
@@ -227,7 +229,7 @@ namespace DungeonsNShops
                     else if (stage == 10 && FindButton("craft.finish")?.interactable == true)
                     {
                         FindButton("craft.finish").onClick.Invoke();
-                        Check(runtime.State.craft == null && runtime.State.craftQuality >= 80 &&
+                        Check(runtime.State.CraftAt(0) == null && runtime.State.craftQuality >= 80 &&
                             runtime.LocalPlayer.Count((int)Item.Brew) == 2 && runtime.State.benchBottles.Count == 0,
                             "finished potion from physically moved paddle");
                         simulatedInput.next = Bind.Inventory;
@@ -285,17 +287,25 @@ namespace DungeonsNShops
                     Check(chest.contents.Single().item == (int)Item.Trap, "drag to storage from second row of footprint");
                     if (Application.isBatchMode) Capture("Chest");
                     FindButton("panel.close").onClick.Invoke();
-                    simulatedInput.next = Bind.Furniture;
+                    simulatedInput.held = Bind.Furniture;
+                    holdUntil = EditorApplication.timeSinceStartup + .25;
                     stage++;
                 }
-                else if (stage == 103 && runtime.LocalPlayer.movingFurniture != 0)
+                else if (stage == 103 && EditorApplication.timeSinceStartup > holdUntil)
                 {
+                    Check(runtime.LocalPlayer.movingFurniture == 0, "short hold does not lift");
+                    if (Application.isBatchMode) Capture("HoldFurniture");
+                    stage++;
+                }
+                else if (stage == 104 && runtime.LocalPlayer.movingFurniture != 0)
+                {
+                    simulatedInput.held = null;
                     var bench = runtime.State.Piece(Site.Bench);
                     simulatedInput.aim = Aim(runtime.LocalPlayer, bench.position, bench.position + Vector3.back * 2.5f);
                     holdUntil = EditorApplication.timeSinceStartup + .55;
                     stage++;
                 }
-                else if (stage == 104 && EditorApplication.timeSinceStartup > holdUntil)
+                else if (stage == 105 && EditorApplication.timeSinceStartup > holdUntil)
                 {
                     Check(GameObject.Find("Furniture preview").GetComponentInChildren<MeshRenderer>().sharedMaterial.GetColor("_Tint").r > .9f,
                         "red preview over bench");
@@ -305,7 +315,7 @@ namespace DungeonsNShops
                     holdUntil = EditorApplication.timeSinceStartup + .55;
                     stage++;
                 }
-                else if (stage == 105 && EditorApplication.timeSinceStartup > holdUntil)
+                else if (stage == 106 && EditorApplication.timeSinceStartup > holdUntil)
                 {
                     Check(GameObject.Find("Furniture preview").GetComponentInChildren<MeshRenderer>().sharedMaterial.GetColor("_Tint").g > .9f,
                         "green preview over empty floor");
@@ -313,7 +323,7 @@ namespace DungeonsNShops
                     simulatedInput.next = Bind.Interact;
                     stage++;
                 }
-                else if (stage == 106 && runtime.LocalPlayer.movingFurniture == 0)
+                else if (stage == 107 && runtime.LocalPlayer.movingFurniture == 0)
                 {
                     var chest = runtime.State.Piece(Site.Chest);
                     Check(chest.turns == 1 && chest.position == new Vector3(-2.5f, 0, -2) && chest.contents.Count == 1,
@@ -324,9 +334,9 @@ namespace DungeonsNShops
                     holdUntil = EditorApplication.timeSinceStartup + .6;
                     stage++;
                 }
-                else if (stage == 107 && HasButton("panel.close") && EditorApplication.timeSinceStartup > holdUntil)
+                else if (stage == 108 && HasButton("panel.close") && EditorApplication.timeSinceStartup > holdUntil)
                 {
-                    var cabinet = new Localization().Text("site.Cabinet");
+                    var cabinet = reviewText.Text("site.Cabinet");
                     var button = UnityEngine.Object.FindObjectsByType<UnityEngine.UI.Button>().First(b =>
                         b.GetComponentInChildren<UnityEngine.UI.Text>().text.StartsWith(cabinet));
                     if (Application.isBatchMode) Capture("Carpenter");
@@ -338,7 +348,7 @@ namespace DungeonsNShops
                     holdUntil = EditorApplication.timeSinceStartup + .6;
                     stage++;
                 }
-                else if (stage == 108 && EditorApplication.timeSinceStartup > holdUntil)
+                else if (stage == 109 && EditorApplication.timeSinceStartup > holdUntil)
                 {
                     Check(runtime.State.Piece(Site.Cabinet)?.position == new Vector3(4, 0, -5) &&
                         runtime.State.money == 120 - ShopLayout.Price(Site.Cabinet), "placed paid cabinet");
@@ -347,9 +357,52 @@ namespace DungeonsNShops
                     holdUntil = EditorApplication.timeSinceStartup + .4;
                     stage++;
                 }
-                else if (stage == 109 && EditorApplication.timeSinceStartup > holdUntil)
+                else if (stage == 110 && EditorApplication.timeSinceStartup > holdUntil)
                 {
                     if (Application.isBatchMode) Capture("Cabinet");
+                    var item = ShopTargets.Product(0, 1).center;
+                    simulatedInput.aim = Aim(runtime.LocalPlayer, item, new Vector3(item.x, 0, 3.25f));
+                    simulatedInput.next = Bind.Interact;
+                    holdUntil = EditorApplication.timeSinceStartup + .5;
+                    stage++;
+                }
+                else if (stage == 111 && HasButton("price.fill") && EditorApplication.timeSinceStartup > holdUntil)
+                {
+                    var cells = UnityEngine.Object.FindObjectsByType<UnityEngine.UI.InputField>();
+                    Check(cells.Length == 3, "single price tag");
+                    if (Application.isBatchMode) Capture("PriceTag");
+                    var copper = cells.Single(c => c.transform.parent.name == "money.copperName");
+                    var silver = cells.Single(c => c.transform.parent.name == "money.silverName");
+                    var gold = cells.Single(c => c.transform.parent.name == "money.goldName");
+                    var buttons = copper.transform.parent.GetComponentsInChildren<UnityEngine.UI.Button>();
+                    copper.text = "99";
+                    buttons.Single(b => b.GetComponentInChildren<UnityEngine.UI.Text>().text == "+").onClick.Invoke();
+                    Check(silver.text == "1" && copper.text == "0", "copper carry");
+                    buttons.Single(b => b.GetComponentInChildren<UnityEngine.UI.Text>().text == "−").onClick.Invoke();
+                    Check(copper.text == "99" && silver.text == "0", "silver borrow");
+                    gold.text = silver.text = copper.text = "0";
+                    Check(!FindButton("price.zero").interactable, "zero blocked");
+                    FindButton("price.fill").onClick.Invoke();
+                    var line = runtime.State.shelf.stock.First();
+                    Check(copper.text == new PriceAdvice(runtime.State, line).Recommended.ToString(), "recommendation filled");
+                    copper.text = "13";
+                    var text = reviewText;
+                    string label = text.Text("price.save", text.Text("money.copper", 13));
+                    var save = UnityEngine.Object.FindObjectsByType<UnityEngine.UI.Button>().Single(b =>
+                        b.GetComponentInChildren<UnityEngine.UI.Text>()?.text == label);
+                    save.onClick.Invoke();
+                    Check(!line.marketPrice && line.manualPrice == 13, "apply from actual item");
+                    simulatedInput.next = Bind.Interact;
+                    stage++;
+                }
+                else if (stage == 112 && HasButton("price.fill"))
+                {
+                    var line = runtime.State.shelf.stock.First();
+                    var text = reviewText;
+                    string auto = text.Text("price.autoValue", text.Text("money.copper", runtime.State.market[line.item]));
+                    UnityEngine.Object.FindObjectsByType<UnityEngine.UI.Button>().Single(b =>
+                        b.GetComponentInChildren<UnityEngine.UI.Text>().text == auto).onClick.Invoke();
+                    Check(line.marketPrice, "automatic price restored");
                     PlayerState player = runtime.LocalPlayer;
                     // Real pickup input with two different formulas on the same bench.
                     runtime.State.benchBottles.Add(new BenchDrop { id = runtime.State.nextId++, formula = new PotionEffects { fireResist = 30 } });
@@ -409,7 +462,7 @@ namespace DungeonsNShops
                     var settled = runtime.State.dropped.Single();
                     Check(settled.position.y < 1.25f && settled.velocity.sqrMagnitude < 0.01f, "rigidbody crate settles");
                     if (Application.isBatchMode) Capture("PrototypeRaid");
-                    Debug.Log("PROTOTYPE PLAY PASSED: circular grinding, stirring, inventory, chest transfer, colored placement, carpenter, bench pickup, checkout, crouch and shield");
+                    Debug.Log("PROTOTYPE PLAY PASSED: circular grinding, stirring, inventory, chest transfer, hold to move, colored placement, carpenter, price tag, bench pickup, checkout, crouch and shield");
                     EndPlayCheck(true);
                 }
             }
@@ -477,7 +530,7 @@ namespace DungeonsNShops
         private static bool HasButton(string key) => FindButton(key) != null;
         private static UnityEngine.UI.Button FindButton(string key)
         {
-            string title = new Localization().Text(key);
+            string title = reviewText.Text(key);
             return UnityEngine.Object.FindObjectsByType<UnityEngine.UI.Button>()
                 .FirstOrDefault(b => b.GetComponentInChildren<UnityEngine.UI.Text>()?.text == title);
         }
@@ -531,6 +584,7 @@ namespace DungeonsNShops
             CustomerChecks.Run();
             RaidChecks.Run();
             FurnitureChecks.Run();
+            CheckStore();
             AlchemyOverflow();
             UnityEngine.Random.InitState(4821);
             Balance balance = new();
@@ -648,27 +702,27 @@ namespace DungeonsNShops
             Go(a, Site.Bench);
             Go(b, Site.Bench);
             Do(a, ActionKind.BeginCraft);
-            Check(state.craft == null, "reject missing ingredients");
+            Check(state.CraftAt(0) == null, "reject missing ingredients");
             Do(a, ActionKind.BeginCraft, ingredients: mix);
             Do(b, ActionKind.BeginCraft, ingredients: mix);
-            Check(state.craft.owner == a.id, "exclusive bench");
+            Check(state.CraftAt(0).owner == a.id, "exclusive bench");
             world.Disconnect(a.id);
-            Check(state.craft == null && a.Count((int)Item.Herb) == 2, "disconnect cancels craft");
+            Check(state.CraftAt(0) == null && a.Count((int)Item.Herb) == 2, "disconnect cancels craft");
             Check(world.Connect(a.id, true), "reconnect");
             Do(a, ActionKind.BeginCraft, ingredients: mix);
-            int craft = state.craft.id;
+            int craft = state.CraftAt(0).id;
             Do(a, ActionKind.GrindIngredient, craft, 0);
-            Check(state.craft.pieces[0].turns == 0, "pestle needs a reagent in the mortar");
+            Check(state.CraftAt(0).pieces[0].turns == 0, "pestle needs a reagent in the mortar");
             Do(a, ActionKind.AddIngredient, craft, 0);
             Do(a, ActionKind.AddIngredient, craft, 0);
-            Check(state.craft.step == CraftStep.Ingredients, "each piece can only be added once");
+            Check(state.CraftAt(0).step == CraftStep.Ingredients, "each piece can only be added once");
             Do(a, ActionKind.AddIngredient, craft, 1);
             Do(a, ActionKind.FinishCraft, craft);
-            Check(state.craft != null, "host verifies stir time");
+            Check(state.CraftAt(0) != null, "host verifies stir time");
             StirFor(craft, 2.1f);
             Do(a, ActionKind.FinishCraft, craft);
             Do(a, ActionKind.FinishCraft, craft);
-            Check(state.craft == null && state.lastCraft.Length == 3 && a.Count((int)Item.Herb) == 0 &&
+            Check(state.CraftAt(0) == null && state.lastCraft.Length == 3 && a.Count((int)Item.Herb) == 0 &&
                 a.inventory.Count(c => c.item == (int)Item.Brew && c.formula.energy == 20) == 1 && state.craftQuality == 100, "one crafted output");
 
             InventoryLayout.Add(a, (int)Item.Ore, 4);
@@ -677,7 +731,7 @@ namespace DungeonsNShops
             foreach (float duration in new[] { 0.5f, 2.1f })
             {
                 Do(a, ActionKind.BeginCraft, ingredients: mix);
-                craft = state.craft.id;
+                craft = state.CraftAt(0).id;
                 for (int i = 0; i < 2; i++)
                 {
                     if (duration > 1)
@@ -687,7 +741,7 @@ namespace DungeonsNShops
                         {
                             Advance(0.22f);
                             Do(a, ActionKind.GrindIngredient, craft, i);
-                            Check(state.craft.pieces[i].ground == (turn == GameWorld.TurnsToGrind - 1),
+                            Check(state.CraftAt(0).pieces[i].ground == (turn == GameWorld.TurnsToGrind - 1),
                                 "three full turns are required");
                         }
                     }
@@ -836,6 +890,59 @@ namespace DungeonsNShops
 
         }
 
+        private static void CheckStore()
+        {
+            foreach (var code in new[] { "ru", "en" })
+            {
+                var text = new Localization(code);
+                foreach (var offer in ShopLayout.Offers)
+                    Check(ShopLayout.Price(offer) > 0 && text.Text("site." + offer) != "site." + offer, "offer " + offer);
+            }
+            string root = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "Logs", "PrototypeSmoke"));
+            string dir = Directory.CreateDirectory(Path.Combine(root, "Localization")).FullName;
+            File.WriteAllText(Path.Combine(dir, "test.json"),
+                "{\"code\":\"xx\",\"entries\":[{\"key\":\"price.edit\",\"text\":\"Test\"}]}");
+            var pack = new Localization("xx", root);
+            Check(pack.Text("price.edit") == "Test" && pack.Text("site.Sign") == "Shop sign", "pack and fallback");
+
+            var world = new GameWorld(new Balance());
+            var state = world.State;
+            var item = new ShelfStock { item = (int)Item.Herb, count = 1 };
+            state.shelf.stock.Add(item);
+            state.market[item.item] = 100;
+            state.demand.news = MarketEvent.Quiet;
+            int normal = new PriceAdvice(state, item).Recommended;
+            state.demand.news = MarketEvent.Caravan;
+            int abundant = new PriceAdvice(state, item).Recommended;
+            item.count = 6;
+            Check(normal > abundant && abundant > new PriceAdvice(state, item).Recommended, "supplier and display supply");
+            item.item = (int)Item.Brew;
+            item.formula = new PotionEffects { fireResist = 30 };
+            state.market[item.item] = 100;
+            state.demand.effects[(int)Need.Fire] = 90;
+            int low = new PriceAdvice(state, item).Recommended;
+            state.demand.effects[(int)Need.Fire] = 180;
+            Check(new PriceAdvice(state, item).Recommended > low, "effect demand");
+
+            world.Connect("one", true);
+            world.Connect("two", false);
+            var second = new Furnishing { kind = Site.Bench, id = state.furniture.Count + 1, rack = 1, position = new Vector3(4, 0, -5) };
+            state.furniture.Add(second);
+            for (int i = 0; i < 2; i++)
+            {
+                var player = state.players[i];
+                player.position = state.Piece(Site.Bench, i).position + Vector3.back;
+                var quantities = new int[Catalog.Count];
+                quantities[(int)Item.Ore] = 2;
+                player.inventory.Clear();
+                InventoryLayout.Add(player, (int)Item.Ore, 2);
+                world.Execute(player.id, new GameAction { operation = 1, kind = ActionKind.BeginCraft, value = i, ingredients = quantities });
+                Check(state.CraftAt(i)?.owner == player.id, "parallel bench " + i);
+            }
+            Check(state.crafts.Count == 2, "two workstations");
+            world.Dispose();
+        }
+
         private static void AlchemyOverflow()
         {
             var world = new GameWorld(new Balance());
@@ -850,7 +957,7 @@ namespace DungeonsNShops
                 world.Execute(maker.id, new GameAction { kind = kind, value = value, extra = extra,
                     operation = maker.lastOperation + 1, ingredients = quantities });
             Act(ActionKind.BeginCraft);
-            int id = world.State.craft.id;
+            int id = world.State.CraftAt(0).id;
             Act(ActionKind.AddIngredient, id, 0);
             Act(ActionKind.AddIngredient, id, 1);
             world.Tick(.25f);
@@ -878,7 +985,7 @@ namespace DungeonsNShops
                 maker.inventory.Single(s => s.item == (int)Item.Brew).formula.Equals(drop.formula), "pickup exactly once");
             InventoryLayout.Consume(maker, (int)Item.Ore, maker.Count((int)Item.Ore) - 2);
             Act(ActionKind.BeginCraft);
-            id = state.craft.id;
+            id = state.CraftAt(0).id;
             Act(ActionKind.AddIngredient, id, 0);
             Act(ActionKind.AddIngredient, id, 1);
             world.Tick(.25f);

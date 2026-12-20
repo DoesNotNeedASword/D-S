@@ -169,7 +169,7 @@ namespace DungeonsNShops
     [Serializable]
     public sealed partial class Customer
     {
-        public int id, archetype, price, collected;
+        public int id, archetype, price, collected, checkout;
         public List<PurchaseLine> cart = new();
         public int[] payment;
         public CustomerPhase phase;
@@ -196,7 +196,7 @@ namespace DungeonsNShops
     [Serializable]
     public sealed class StationSession
     {
-        public int id;
+        public int id, bench;
         public string owner;
         public CraftStep step = CraftStep.Ingredients;
         public float elapsed, stir;
@@ -232,7 +232,7 @@ namespace DungeonsNShops
     [Serializable]
     public sealed partial class WorldState
     {
-        public const int CurrentVersion = 8;
+        public const int CurrentVersion = 9;
         public int version = CurrentVersion;
         public int day = 1, money = 120, debt = 50, arrears, lastTax, lastPayment, nextId = 1;
         public DayPhase phase;
@@ -246,7 +246,20 @@ namespace DungeonsNShops
         public System.Collections.Generic.List<PendingDelivery> deliveries = new();
         public System.Collections.Generic.List<PlayerState> players = new();
         public Customer customer;
-        public StationSession craft;
+        public List<StationSession> crafts = new();
+
+        public StationSession CraftFor(string owner)
+        {
+            foreach (var session in crafts) if (session.owner == owner) return session;
+            return null;
+        }
+
+        public StationSession CraftAt(int bench)
+        {
+            foreach (var session in crafts) if (session.bench == bench) return session;
+            return null;
+        }
+
         public CraftEvent[] lastCraft;
         public int craftQuality;
         public List<BenchDrop> benchBottles = new();

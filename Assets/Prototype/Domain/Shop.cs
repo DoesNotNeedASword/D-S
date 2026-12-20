@@ -32,38 +32,46 @@ namespace DungeonsNShops
             PutOnRack(new Crate { id = State.nextId++, item = item, count = count, unitCost = unitCost, quality = quality, formula = formula });
         }
 
-        private void PutOnRack(Crate crate)
+        private void PutOnRack(Crate crate, int preferredRack = -1)
         {
             crate.rackSlot = -1;
             State.warehouse.Add(crate);
-            FillRack();
+            FillRack(preferredRack);
         }
 
-        private void FillRack()
+        private void FillRack(int preferredRack = -1)
         {
-            int taken = 0;
-            foreach (Crate crate in State.warehouse)
+            int capacity = State.PieceCount(Site.Warehouse) * ShopTargets.SlotsPerRack;
+            var occupied = new bool[capacity];
+            foreach (var crate in State.warehouse)
             {
-                if (crate.rackSlot < 0 || crate.rackSlot >= ShopTargets.RackSlots ||
-                    (taken & (1 << crate.rackSlot)) != 0)
-                    crate.rackSlot = -1;
-                else
-                    taken |= 1 << crate.rackSlot;
+                int at = crate.rackSlot;
+                if (at < 0 || at >= capacity || occupied[at]) crate.rackSlot = -1;
+                else occupied[at] = true;
             }
-
-            int slot = 0;
-            foreach (Crate crate in State.warehouse)
+            foreach (var crate in State.warehouse)
             {
                 if (crate.rackSlot >= 0) continue;
-                while (slot < ShopTargets.RackSlots && (taken & (1 << slot)) != 0) slot++;
-                if (slot == ShopTargets.RackSlots) break;
-                crate.rackSlot = slot++;
+                int fallback = -1;
+                for (int i = 0; i < capacity; i++)
+                {
+                    if (occupied[i]) continue;
+                    if (fallback < 0) fallback = i;
+                    if (preferredRack < 0 || ShopTargets.RackOf(i) == preferredRack)
+                    {
+                        fallback = i;
+                        break;
+                    }
+                }
+                if (fallback < 0) break;
+                occupied[fallback] = true;
+                crate.rackSlot = fallback;
             }
         }
 
         private string Trade(PlayerState player, Controls control, GameAction action)
         {
-            if (player.ready || player.night == NightChoice.Sleeping || State.craft?.owner == player.id)
+            if (player.ready || player.night == NightChoice.Sleeping || State.CraftFor(player.id) != null)
                 return "error.busy";
 
             if (player.zone != Zone.Shop) return "error.reach";
@@ -115,7 +123,7 @@ namespace DungeonsNShops
                 case ActionKind.PlaceCrate:
                     if (!player.HoldingCrate || player.carriedCrate.id != action.value ||
                         target.Kind != ShopTargetKind.Site || target.Site != Site.Warehouse) return "error.reach";
-                    PutOnRack(player.carriedCrate);
+                    PutOnRack(player.carriedCrate, target.Display);
                     player.carriedCrate = null;
                     player.crateActive = false;
                     break;
@@ -151,7 +159,8 @@ namespace DungeonsNShops
                     break;
                 case ActionKind.Price:
                     ShelfStock priced = State.shelf.stock.Find(s => s.Key == action.value);
-                    if (priced == null || action.extra == 0 || action.extra < -Money.MaxPrice || action.extra > Money.MaxPrice)
+                    if (priced == null || priced.count <= 0) return "error.stock";
+                    if (action.extra == 0 || action.extra < -Money.MaxPrice || action.extra > Money.MaxPrice)
                         return "error.price";
                     if (!NearDisplay(player, priced.display)) return "error.reach";
                     priced.manualPrice = Mathf.Abs(action.extra);
@@ -222,8 +231,10 @@ namespace DungeonsNShops
                     State.debt -= payment;
                     break;
                 case ActionKind.Decor:
-                    if (!At(player, Site.Decor)) return "error.reach";
-                    State.decorated = !State.decorated;
+                    var stand = State.Piece(Site.Decor, action.value);
+                    if (stand == null || !stand.Near(player.position) || State.Moving(stand.id)) return "error.reach";
+                    if (stand.rack == 0) State.decorated = !State.decorated;
+                    else stand.decorated = !stand.decorated;
                     break;
                 default:
                     return "error.reach";
@@ -281,7 +292,7 @@ namespace DungeonsNShops
                 CustomerPhase.Choosing => CustomerRoute.ShelfEnd,
                 _ => CustomerRoute.Checkout
             };
-            buyer.yaw = 180 + State.Piece(Site.Register).turns * 90;
+            buyer.yaw = 180 + State.Piece(Site.Register, buyer.checkout).turns * 90;
             if (buyer.phase == CustomerPhase.Leaving) CustomerRoute.Leave(buyer);
             if (buyer.phase != CustomerPhase.Checkout) return;
             foreach (var line in buyer.cart)
@@ -338,7 +349,7 @@ namespace DungeonsNShops
                     buyer.phase = CustomerPhase.Checkout;
                     buyer.payment = Money.Stacks(buyer.price);
                     buyer.remaining = 55;
-                    buyer.yaw = 180 + State.Piece(Site.Register).turns * 90;
+                    buyer.yaw = 180 + State.Piece(Site.Register, buyer.checkout).turns * 90;
                     break;
                 case CustomerPhase.Checkout:
                     if (buyer.collected != 0) return;
@@ -436,7 +447,18 @@ namespace DungeonsNShops
                 return;
             }
             if (buyer.cart.Count > 0)
+            {
+                float nearest = float.PositiveInfinity;
+                foreach (var till in State.furniture)
+                {
+                    if (till.kind != Site.Register) continue;
+                    float distance = Map.Distance(buyer.position, till.Point(CustomerRoute.Checkout));
+                    if (distance >= nearest) continue;
+                    nearest = distance;
+                    buyer.checkout = till.rack;
+                }
                 buyer.phase = CustomerPhase.Carrying;
+            }
             else
             {
                 foreach (PlayerState player in State.players.Where(p => p.online && p.zone == Zone.Shop))

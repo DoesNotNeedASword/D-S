@@ -17,7 +17,8 @@ namespace DungeonsNShops
         private readonly UnityEngine.UI.Image[] slotColors = new UnityEngine.UI.Image[InventoryLayout.HotbarSize];
         private readonly UnityEngine.UI.Text[] meters = new UnityEngine.UI.Text[3];
         private readonly RectTransform[] fills = new RectTransform[3];
-        private readonly RectTransform tooltip;
+        private readonly RectTransform tooltip, liftTrack, liftFill;
+        private Site liftKind;
         private readonly UnityEngine.UI.Text tooltipText;
         private readonly Balance balance;
         private ScreenMode mode;
@@ -27,11 +28,11 @@ namespace DungeonsNShops
         private UnityEngine.UI.Button finish;
         private UnityEngine.UI.ScrollRect scroll;
         private readonly Action<ActionKind, int, int> command;
-        private readonly Action<int[]> beginBrew;
+        private readonly Action<int, int[]> beginBrew;
         private readonly int[] ingredients = new int[Catalog.Count];
 
         public PrototypeUi(Transform parent, Localization language, Balance balance, Action<ActionKind, int, int> command,
-            Action<int[]> beginBrew)
+            Action<int, int[]> beginBrew)
         {
             this.language = language;
             this.balance = balance;
@@ -73,6 +74,9 @@ namespace DungeonsNShops
             help = HudText(hud, "", new Vector2(-480, 0), new Vector2(480, 24), 15, new Vector2(0.5f, 0));
             prompt = HudText(hud, "", new Vector2(-470, -130), new Vector2(470, -77), 22, new Vector2(0.5f, 0.5f));
             raidHint = HudText(hud, "", new Vector2(-485, -73), new Vector2(485, -22), 18, new Vector2(0.5f, 1));
+            liftTrack = HudBox("Lift progress", new Vector2(.5f, .5f), new Vector2(-116,-55), new Vector2(116,-40));
+            liftFill = ui.Box(liftTrack, "Hold", new Color(.92f, .69f, .29f));
+            liftTrack.gameObject.SetActive(false);
             overlay = ui.Box(canvas.transform, "Overlay", UiFactory.Background);
             UiFactory.Stretch(overlay, Vector2.zero, Vector2.zero);
             panel = ui.Box(canvas.transform, "Screen", UiFactory.Panel);
@@ -89,6 +93,14 @@ namespace DungeonsNShops
             tooltipText = ui.Text(tooltip, "", 16, TextAnchor.MiddleLeft);
             UiFactory.Stretch(tooltipText.rectTransform, new Vector2(12, 5), new Vector2(-10, -5));
             tooltip.gameObject.SetActive(false);
+        }
+
+        public void LiftProgress(float fraction, Site kind)
+        {
+            liftKind = kind;
+            liftTrack.gameObject.SetActive(fraction > 0);
+            if (fraction > 0) UiFactory.Anchor(liftFill, Vector2.zero, new Vector2(Mathf.Clamp01(fraction), 1),
+                new Vector2(2, 3), new Vector2(-2, -3));
         }
 
         private string T(string key, params object[] values) => language.Text(key, values);
@@ -129,10 +141,12 @@ namespace DungeonsNShops
             notice.text = "";
             UiFactory.Clear(panel);
             bool craft = next == ScreenMode.Craft;
-            float height = next == ScreenMode.Settings ? 360 : 321;
+            bool price = next == ScreenMode.Site && site == Site.Shelf;
+            float height = price ? 194 : next == ScreenMode.Settings ? 360 : 321;
+            float width = price ? 264 : 400;
             Vector2 anchor = new(0.5f, craft ? 0 : 0.5f);
-            UiFactory.Anchor(panel, anchor, anchor, craft ? new Vector2(-400, 14) : new Vector2(-400, -height),
-                craft ? new Vector2(400, 222) : new Vector2(400, height));
+            UiFactory.Anchor(panel, anchor, anchor, craft ? new Vector2(-400, 14) : new Vector2(-width, -height),
+                craft ? new Vector2(400, 222) : new Vector2(width, height));
         }
 
         public void DrawHud(WorldState world, PlayerState player, ShopTarget focus, InputSettings bindings, string toast, bool canPlace = false)
@@ -144,9 +158,9 @@ namespace DungeonsNShops
             DrawMarket(world, !inRaid && mode == ScreenMode.Play);
             info.text = inRaid ? T("hud.raid", world.day, world.raid.id, player.inventory.Where(s => s.cell < InventoryLayout.BackpackSize).Sum(s => InventoryLayout.Size(s.item).x * InventoryLayout.Size(s.item).y), InventoryLayout.BackpackSize) :
                 T("hud.shop", world.day, T("phase." + world.phase), Currency(world.money), Currency(world.debt));
-            UpdateMeter(0, "HP", player.hp);
-            UpdateMeter(1, "SP", player.sp);
-            UpdateMeter(2, "EP", player.ep);
+            UpdateMeter(0, T("meter.hp"), player.hp);
+            UpdateMeter(1, T("meter.sp"), player.sp);
+            UpdateMeter(2, T("meter.ep"), player.ep);
             int main = player.Main;
             hands.text = player.carriedCrate?.id > 0
                 ? T(player.HoldingCrate ? "hud.crateActive" : "hud.crateStored",
@@ -192,7 +206,15 @@ namespace DungeonsNShops
                         else if (Map.NearestSite(player) == Site.Exit) target = T("site.Exit");
                         if (target.Length > 0) target = T("hud.interact", bindings.Display(Bind.Interact), target);
                     }
-                    else target = ShopPrompt(world, player, focus, bindings);
+                    else
+                    {
+                        target = ShopPrompt(world, player, focus, bindings);
+                        if (liftKind != Site.None)
+                        {
+                            string hint = T("layout.hold", bindings.Display(Bind.Furniture));
+                            target = liftTrack.gameObject.activeSelf || target.Length == 0 ? T("site." + liftKind) + "    ·    " + hint : target + "    ·    " + hint;
+                        }
+                    }
                     if (!inRaid && world.phase == DayPhase.Night)
                         target += (target.Length > 0 ? "\n" : "") + T("hud.dawn");
                 }
@@ -254,8 +276,8 @@ namespace DungeonsNShops
                     return player.HoldingCrate
                         ? T("hud.stock", interact, world.shelf.UsedAt(focus.Display), ShopShelf.Capacity,
                             Catalog.Get(player.carriedCrate.item).ShelfSize)
-                        : T("hud.interact", interact, T("hud.shelfPrices", world.shelf.UsedAt(focus.Display), ShopShelf.Capacity));
-                case Site.Table: return T("layout.table", bindings.Display(Bind.Furniture));
+                        : focus.Index == 1 ? T("hud.interact", interact, T("price.edit")) : T("price.aim");
+                case Site.Table: return "";
                 case Site.Register: return T("hud.register", Currency(world.money));
                 case Site.Warehouse:
                     return player.HoldingCrate ? T("hud.interact", interact, T("hud.placeCrate")) : T("hud.aimCrate");

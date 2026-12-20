@@ -28,7 +28,10 @@ namespace DungeonsNShops
         private bool observedReady;
         private Vector2 aim;
         private int stockingCrate;
-        private float stockHold;
+        private float stockHold, liftTime;
+        private int liftTarget;
+        private bool liftSent;
+        private const float LiftSeconds = .55f;
         private const float StockHoldSeconds = 0.42f;
         private Zone observedZone;
         private AudioSource sound;
@@ -58,7 +61,7 @@ namespace DungeonsNShops
             view = new Blockout(transform, Camera.main);
             view.Relabel(language);
             ui = new PrototypeUi(transform, language, balance, Command,
-                ingredients => session?.Command(ActionKind.BeginCraft, ingredients: ingredients));
+                (bench, ingredients) => session?.Command(ActionKind.BeginCraft, bench, ingredients: ingredients));
             sound = gameObject.AddComponent<AudioSource>();
             sound.playOnAwake = false;
             positive = MakeCue("Confirm", 610);
@@ -107,10 +110,18 @@ namespace DungeonsNShops
 
             ShopTarget target = screen == ScreenMode.Play && player.zone == Zone.Shop && !player.ready
                 ? ShopTargets.Find(world, player.position, aim.x, aim.y, player.HoldingCrate, player.EyeHeight) : default;
-            if (screen == ScreenMode.Play && player.movingFurniture != 0)
+            var furniture = screen == ScreenMode.Play && player.zone == Zone.Shop && !player.ready &&
+                !player.HoldingCrate && player.movingFurniture == 0
+                ? ShopLayout.Aimed(world, player, aim.x, aim.y) : null;
+            bool lifting = UpdateLift(input, furniture, motion, delta);
+            if (!lifting && screen == ScreenMode.Play && player.movingFurniture != 0)
             {
                 target = default;
-                if (input.Pressed(Bind.Furniture)) Command(ActionKind.CancelFurniture);
+                if (input.Pressed(Bind.Furniture))
+                {
+                    liftSent = true;
+                    Command(ActionKind.CancelFurniture);
+                }
                 else if (input.Pressed(Bind.Crate)) Command(ActionKind.RotateFurniture);
                 else if (input.Pressed(Bind.Interact))
                 {
@@ -118,16 +129,7 @@ namespace DungeonsNShops
                     Command(ActionKind.PlaceFurniture);
                 }
             }
-            else if (screen == ScreenMode.Play && player.zone == Zone.Shop && !player.HoldingCrate && input.Pressed(Bind.Furniture))
-            {
-                var piece = ShopLayout.Aimed(world, player, aim.x, aim.y);
-                if (piece != null)
-                {
-                    session.Move(motion);
-                    Command(ActionKind.LiftFurniture, piece.id);
-                }
-            }
-            else if (screen == ScreenMode.Play)
+            else if (screen == ScreenMode.Play && !lifting)
             {
                 if (player.night != NightChoice.Sleeping && keyboard?.fKey.wasPressedThisFrame == true && world.phase == DayPhase.Night)
                     Command(ActionKind.Ready);
@@ -191,8 +193,8 @@ namespace DungeonsNShops
             }
 
             view.Render(world, player, aim, delta, screen == ScreenMode.Play);
-            if (screen == ScreenMode.Craft && world.craft?.owner == player.id)
-                view.CraftPointer((action, value) => Command(action, world.craft.id, value));
+            if (screen == ScreenMode.Craft && world.CraftFor(player.id) is { } brew)
+                view.CraftPointer((action, value) => Command(action, brew.id, value));
             if (player.noticeVersion != noticeVersion)
             {
                 noticeVersion = player.noticeVersion;
@@ -208,6 +210,30 @@ namespace DungeonsNShops
             drawIn = 0.08f;
             ui.DrawHud(world, player, target, settings, session.Warning ?? (toastTime > 0 ? toast : null), view.CanPlace);
             ui.DrawInteraction(world, player, () => Show(ScreenMode.Play));
+        }
+
+        private bool UpdateLift(IPlayerInput input, Furnishing piece, MoveInput motion, float delta)
+        {
+            bool held = input.Held(Bind.Furniture);
+            if (!held) liftSent = false;
+            if (!held || piece == null || piece.id != liftTarget)
+            {
+                liftTarget = piece?.id ?? 0;
+                liftTime = 0;
+            }
+            bool lifting = held && piece != null && !liftSent;
+            if (lifting)
+            {
+                liftTime += delta;
+                if (liftTime >= LiftSeconds)
+                {
+                    liftSent = true;
+                    session.Move(motion);
+                    Command(ActionKind.LiftFurniture, piece.id);
+                }
+            }
+            ui.LiftProgress(lifting ? liftTime / LiftSeconds : 0, piece?.kind ?? Site.None);
+            return lifting;
         }
 
         private void FixedUpdate() => view?.FixedTick();
@@ -243,13 +269,15 @@ namespace DungeonsNShops
                     break;
                 case Site.Gate: Command(ActionKind.Enter); break;
                 case Site.Bed: Command(ActionKind.Sleep); break;
-                case Site.Decor: Command(ActionKind.Decor); break;
+                case Site.Decor: Command(ActionKind.Decor, target.Display); break;
                 case Site.Chest:
                 case Site.Cabinet:
                     ui.StorageId = target.Id;
                     Show(ScreenMode.Site, target.Site);
                     break;
                 case Site.Shelf:
+                    if (target.Index != 1) break;
+                    ui.PriceKey = target.Id;
                     ui.Display = target.Display;
                     Show(ScreenMode.Site, target.Site);
                     break;
@@ -257,6 +285,7 @@ namespace DungeonsNShops
                 case Site.Supplier:
                 case Site.Bank:
                 case Site.Bench:
+                    ui.Display = target.Display;
                     Show(ScreenMode.Site, target.Site);
                     break;
             }
@@ -274,8 +303,8 @@ namespace DungeonsNShops
                     Show(ScreenMode.Play);
             }
 
-            if (screen == ScreenMode.Site && !ui.CanViewStorage(world, player)) Show(ScreenMode.Play);
-            bool crafting = world.craft?.id > 0 && world.craft.owner == player.id;
+            if (screen == ScreenMode.Site && !ui.CanViewSite(world, player)) Show(ScreenMode.Play);
+            bool crafting = world.CraftFor(player.id) != null;
             if (crafting && screen != ScreenMode.Craft) Show(ScreenMode.Craft);
             if (!crafting && screen == ScreenMode.Craft) Show(ScreenMode.Play);
         }
@@ -292,7 +321,7 @@ namespace DungeonsNShops
                 case ScreenMode.Inventory:
                 case ScreenMode.Pause: Show(ScreenMode.Play); break;
                 case ScreenMode.Craft:
-                    if (session.State.craft != null) Command(ActionKind.CancelCraft, session.State.craft.id);
+                    if (session.State.CraftFor(session.LocalId) is { } brewing) Command(ActionKind.CancelCraft, brewing.id);
                     break;
                 case ScreenMode.Settings: Show(session == null ? ScreenMode.Menu : ScreenMode.Pause); break;
                 case ScreenMode.Party: Show(ScreenMode.Menu); break;

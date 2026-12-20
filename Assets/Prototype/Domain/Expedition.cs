@@ -7,7 +7,7 @@ namespace DungeonsNShops
     {
         private string Equipment(PlayerState player, GameAction action)
         {
-            if (player.ready || player.night == NightChoice.Sleeping || State.craft?.owner == player.id)
+            if (player.ready || player.night == NightChoice.Sleeping || State.CraftFor(player.id) != null)
                 return "error.busy";
 
             switch (action.kind)
@@ -63,7 +63,7 @@ namespace DungeonsNShops
 
         private string Expedition(PlayerState player, Controls control, GameAction action)
         {
-            if (player.ready || player.night == NightChoice.Sleeping || State.craft?.owner == player.id)
+            if (player.ready || player.night == NightChoice.Sleeping || State.CraftFor(player.id) != null)
                 return "error.busy";
 
             if (action.kind == ActionKind.Enter)

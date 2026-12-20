@@ -4,7 +4,7 @@ namespace DungeonsNShops
     {
         private string Furnish(PlayerState player, MoveInput aim, GameAction action)
         {
-            if (player.zone != Zone.Shop || player.ready || State.craft?.owner == player.id)
+            if (player.zone != Zone.Shop || player.ready || State.CraftFor(player.id) != null)
                 return "error.busy";
 
             if (action.kind == ActionKind.TransferChest) return Transfer(player, action);
@@ -28,7 +28,7 @@ namespace DungeonsNShops
                 {
                     var piece = ShopLayout.Aimed(State, player, aim.yaw, aim.pitch);
                     if (piece == null || action.value != piece.id) return "error.reach";
-                    if (State.Moving(piece.id) || (piece.kind == Site.Bench && State.craft?.id > 0) ||
+                    if (State.Moving(piece.id) || (piece.kind == Site.Bench && State.CraftAt(piece.rack) != null) ||
                         (piece.kind == Site.Bed && State.players.Exists(p => p.night == NightChoice.Sleeping)))
                         return "error.busy";
                     player.movingFurniture = piece.id;
@@ -50,6 +50,7 @@ namespace DungeonsNShops
                 State.money -= ShopLayout.Price(next.kind);
                 next.id = State.furniture.Count + 1;
                 State.furniture.Add(next);
+                if (next.kind == Site.Warehouse) FillRack();
             }
             else
             {

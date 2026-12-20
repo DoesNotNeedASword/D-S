@@ -29,7 +29,7 @@ namespace DungeonsNShops
                 var goal = buyer.phase switch
                 {
                     CustomerPhase.Walking => world.Piece(Site.Shelf, buyer.display).Point(ShelfStart),
-                    CustomerPhase.Carrying => world.Piece(Site.Register).Point(Checkout),
+                    CustomerPhase.Carrying => world.Piece(Site.Register, buyer.checkout).Point(Checkout),
                     _ => Entrance
                 };
                 buyer.route = new ShopNavigation(world.furniture).Find(buyer.position, goal);

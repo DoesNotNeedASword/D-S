@@ -6,7 +6,22 @@ namespace DungeonsNShops
     [System.Serializable]
     public sealed class BenchDrop
     {
-        public int id;
+        public int id, bench;
+
+        public static System.Collections.Generic.IEnumerable<(BenchDrop drop, Vector3 point)> VisibleBottles(WorldState state)
+        {
+            foreach (var table in state.furniture)
+            {
+                if (table.kind != Site.Bench || state.Moving(table.id)) continue;
+                int slot = 0;
+                foreach (var drop in state.benchBottles)
+                {
+                    if (drop.bench != table.rack) continue;
+                    yield return (drop, table.Point(Position(slot++)));
+                    if (slot == Visible) break;
+                }
+            }
+        }
         public PotionEffects formula;
 
         // Two rows of eight. Additional bottles wait directly underneath the
@@ -29,31 +44,36 @@ namespace DungeonsNShops
         {
             if (action.kind == ActionKind.BeginCraft)
             {
-                if (!At(player, Site.Bench)) return "error.reach";
-                if (State.craft != null || player.ready || player.night == NightChoice.Sleeping) return "error.busy";
+                var table = State.Piece(Site.Bench, action.value);
+                if (player.zone != Zone.Shop || table == null || !table.Near(player.position) || State.Moving(table.id))
+                    return "error.reach";
+                if (State.CraftAt(table.rack) != null || State.CraftFor(player.id) != null ||
+                    player.ready || player.night == NightChoice.Sleeping) return "error.busy";
                 if (!ValidIngredients(player, action.ingredients)) return "error.ingredients";
-                State.craft = new StationSession
+                var started = new StationSession
                 {
+                    bench = table.rack,
                     id = State.nextId++,
                     owner = player.id,
                     ingredients = (int[])action.ingredients.Clone()
                 };
                 for (int item = 0; item < Catalog.Count; item++)
                     for (int n = 0; n < action.ingredients[item]; n++)
-                        State.craft.pieces.Add(new ReagentPiece { item = item });
+                        started.pieces.Add(new ReagentPiece { item = item });
+                State.crafts.Add(started);
                 if (State.phase == DayPhase.Night && player.night == NightChoice.Free)
                     player.night = NightChoice.Working;
                 return null;
             }
 
-            StationSession session = State.craft;
+            StationSession session = State.CraftFor(player.id);
             if (session == null || session.owner != player.id || action.value != session.id)
                 return "error.busy";
 
             switch (action.kind)
             {
                 case ActionKind.CancelCraft:
-                    State.craft = null;
+                    State.crafts.Remove(session);
                     break;
                 case ActionKind.CraftZone:
                 case ActionKind.GrindIngredient:
@@ -139,19 +159,19 @@ namespace DungeonsNShops
 
             for (int item = 0; item < session.ingredients.Length; item++)
                 InventoryLayout.Consume(player, item, session.ingredients[item]);
-            State.craft = null;
+            State.crafts.Remove(session);
             if (InventoryLayout.Add(player, (int)Item.Brew, 1, formula: formula))
                 Notify(player, "notice.blend");
             else
             {
-                State.benchBottles.Add(new BenchDrop { id = State.nextId++, formula = formula });
+                State.benchBottles.Add(new BenchDrop { id = State.nextId++, bench = session.bench, formula = formula });
                 Notify(player, "notice.benchDrop");
             }
         }
 
         private string TakeBrew(PlayerState player, Controls control, int id)
         {
-            if (!At(player, Site.Bench) || State.craft?.owner == player.id || player.ready) return "error.reach";
+            if (!At(player, Site.Bench) || State.CraftFor(player.id) != null || player.ready) return "error.reach";
             var target = ShopTargets.Find(State, player.position, control.input.yaw, control.input.pitch,
                 player.HoldingCrate, player.EyeHeight);
             if (target.Kind != ShopTargetKind.Brew || target.Id != id) return "error.reach";
@@ -165,13 +185,16 @@ namespace DungeonsNShops
 
         private void TickCraft(float delta)
         {
-            if (State.craft == null) return;
-            State.craft.elapsed += delta;
-            if (State.craft.elapsed < 120) return;
-            PlayerState owner = State.players.Find(p => p.id == State.craft.owner);
-            if (owner != null) Notify(owner, "error.craftTime");
-            State.craft = null;
-            Dirty = true;
+            for (int i = State.crafts.Count - 1; i >= 0; i--)
+            {
+                var session = State.crafts[i];
+                session.elapsed += delta;
+                if (session.elapsed < 120) continue;
+                PlayerState owner = State.players.Find(p => p.id == session.owner);
+                if (owner != null) Notify(owner, "error.craftTime");
+                State.crafts.RemoveAt(i);
+                Dirty = true;
+            }
         }
     }
 }
