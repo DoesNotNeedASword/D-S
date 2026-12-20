@@ -10,6 +10,6 @@ Baseline inspected on 2026-11-04. The initial workspace had no Git metadata. Dev
 
 ## Prototype update, 2026-12-20
 
-- [Playable controls](../Prototype.md), [furniture and storage](../Furniture.md), [shopper decisions](../Market.md), [dungeon generation](../Dungeon.md) and [raid art](../RaidArt.md) describe the current implementation.
-- Version 8 stores the furniture layout and chest grids. The host resolves placement and trade, assigns the party's route until dawn and opens the guardian gate on request. Run **Tools → Prototype → Validate rules, TCP and Play Mode** after changing the game loop.
+- [Playable controls](../Prototype.md), [furniture and storage](../Furniture.md), [shopper decisions](../Market.md), [dungeon generation](../Dungeon.md), [combat](../Combat.md) and [raid art](../RaidArt.md) describe the current implementation.
+- Version 10 adds combat profiles, missiles and ground hazards to version 9's multi-station saves. Both peers must use the same version. The host resolves placement and trade, assigns the party's route until dawn and opens the guardian gate on request. Run **Tools → Prototype → Validate rules, TCP and Play Mode** after changing the game loop.
 - The main scene is `Assets/Scenes/Prototype.unity`. Shop and dungeon objects are constructed at runtime. Model review, automated play tests and game saves have separate output locations.
