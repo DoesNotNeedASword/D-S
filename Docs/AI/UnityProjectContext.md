@@ -7,3 +7,9 @@ Baseline inspected on 2026-11-04. The initial workspace had no Git metadata. Dev
 - No gameplay assemblies, tests, CI, localization package, multiplayer package or Unity MCP bridge were found.
 - Sources include ProjectVersion.txt, Packages/manifest.json, EditorBuildSettings.asset, QualitySettings.asset and Assets.
 - The versioned design source is Docs/GameDesign.md, synchronized with the adjacent Docs/GDD_Lavka_i_Podzemelye_v0_5.md. Sections 13 and 17 define the playable MVP.
+
+## Prototype update, 2026-12-20
+
+- [Playable controls](../Prototype.md), [furniture and storage](../Furniture.md), [shopper decisions](../Market.md), [dungeon generation](../Dungeon.md) and [raid art](../RaidArt.md) describe the current implementation.
+- Version 8 stores the furniture layout and chest grids. The host resolves placement and trade, assigns the party's route until dawn and opens the guardian gate on request. Run **Tools → Prototype → Validate rules, TCP and Play Mode** after changing the game loop.
+- The main scene is `Assets/Scenes/Prototype.unity`. Shop and dungeon objects are constructed at runtime. Model review, automated play tests and game saves have separate output locations.
