@@ -1,0 +1,79 @@
+{
+  "input": "Sword.png",
+  "status": "PASS",
+  "step": "complete",
+  "input_sha256": "87bf3c02821e92ff630a7546712e74cfe595631bb825c63c89d8f71567540243",
+  "quality": "standard",
+  "seed": 42,
+  "cache_key": "83a838238e99c780b18a61490875007c9856b6292ed9446aebb02f4bcc517527",
+  "cache_hit": true,
+  "input_seconds": 0.03,
+  "source_sha256": "cd3405be6dacf68c1e0d41170cf99775ddf62e875b4c48e48a1f2e6febccd803",
+  "profile": "Weapon",
+  "review": [],
+  "target_triangles": 2000,
+  "bones": 0,
+  "input_triangles": 32000,
+  "components": 1,
+  "removed_fragments": 0,
+  "open_edges_before": 0,
+  "orientation": "guard",
+  "grip_fraction": 0.132812,
+  "shoulder_fraction": 0.21875,
+  "guard_end_fraction": 0.28125,
+  "direction_source": "auto",
+  "direction_evidence": {
+    "guard": -1.0,
+    "taper": -0.791,
+    "mass": -0.387,
+    "score": -2.111
+  },
+  "pivot_normalized": [
+    0.48967,
+    0.477,
+    0.13281
+  ],
+  "open_edges": 0,
+  "nonmanifold_edges": 0,
+  "triangles": 2000,
+  "reduction_pct": 93.75,
+  "p99_error_pct": 0.0365,
+  "worst_error_pct": 0.0617,
+  "mirror_grip": {
+    "samples": 1091,
+    "estimated_back": true
+  },
+  "projection": {
+    "weight_mean": 0.339,
+    "shoulder_offset": 0,
+    "texture_size": 2048
+  },
+  "dimensions_m": [
+    0.1799386,
+    0.0955345,
+    0.8
+  ],
+  "bounds_min_m": [
+    -0.0881878,
+    -0.0455985,
+    -0.1063305
+  ],
+  "bounds_max_m": [
+    0.0917509,
+    0.049936,
+    0.6936695
+  ],
+  "box_colliders": 3,
+  "texture": "Sword_BaseColor.png",
+  "texture_px": [
+    2048,
+    2048
+  ],
+  "outputs": {
+    "Sword.glb": {
+      "bones": 0,
+      "triangles": 2000
+    }
+  },
+  "seconds": 8.91
+}

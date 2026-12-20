@@ -1,0 +1,90 @@
+{
+  "input": "Wolf.png",
+  "status": "PASS",
+  "step": "complete",
+  "target_triangles": 12000,
+  "input_sha256": "b757add0e6ef1e0434d2a8226dba2629d10353b18c04089e6a1aced47f8dcd1b",
+  "quality": "standard",
+  "seed": 42,
+  "cache_key": "46f6a30d4ca45b0e6bbdcaf9fd441282b2f30c623b19fc3fc09c2b163ddb0510",
+  "cache_hit": true,
+  "input_seconds": 0.07,
+  "source_sha256": "73908b1e30119ca9ee68a7dbbe0afd0d0f942d50519537b144efa99f8a369dfc",
+  "review": [],
+  "input_triangles": 32000,
+  "profile": "Quadruped",
+  "anatomy": "Canine",
+  "ground_correction_mm": {
+    "Front.R": 14.9,
+    "Front.L": 0.0,
+    "Hind.R": 32.2,
+    "Hind.L": 23.1
+  },
+  "neck_yaw_deg": 31.73,
+  "back_height_m": 0.7843,
+  "paw_spacing_m": 0.7791,
+  "bones": 31,
+  "frames": 32,
+  "reach_overrun_mm": 0.0,
+  "clips": {
+    "Walk": {
+      "frames": 32,
+      "loop": true,
+      "max_stretched_fraction": 0.000778,
+      "floor_mm": [
+        -0.0,
+        0.0
+      ],
+      "contact_error_mm": {
+        "Front.R": 0.0,
+        "Front.L": 0.0,
+        "Hind.R": 0.0,
+        "Hind.L": 0.0
+      },
+      "max_stance_error_mm": 0.0,
+      "lift_mm": {
+        "Front.R": 71.0,
+        "Front.L": 71.0,
+        "Hind.R": 62.0,
+        "Hind.L": 62.0
+      }
+    },
+    "Idle": {
+      "frames": 80,
+      "loop": true,
+      "max_stretched_fraction": 0.0,
+      "floor_mm": [
+        -0.0,
+        0.0
+      ],
+      "contact_error_mm": {
+        "Front.R": 0.0,
+        "Front.L": 0.0,
+        "Hind.R": 0.0,
+        "Hind.L": 0.0
+      }
+    },
+    "Attack": {
+      "frames": 30,
+      "loop": false,
+      "max_stretched_fraction": 0.000611,
+      "floor_mm": [
+        -0.0,
+        0.0
+      ],
+      "contact_error_mm": {
+        "Hind.R": 0.0,
+        "Hind.L": 0.0
+      }
+    }
+  },
+  "stride_m": 0.5453,
+  "speed_m_s": 0.5113,
+  "outputs": {
+    "Unit.glb": {
+      "bones": 31,
+      "triangles": 12000
+    }
+  },
+  "seconds": 5.75
+}

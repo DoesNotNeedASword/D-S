@@ -1,0 +1,118 @@
+[
+  {
+    "name": "GoblinChest",
+    "triangles": 4592,
+    "bounds": [
+      1.0,
+      0.65,
+      0.65
+    ],
+    "texture": [
+      1024,
+      1024
+    ],
+    "source": "Tools/RaidArt/Source/GoblinChest.blend"
+  },
+  {
+    "name": "GoblinHut",
+    "triangles": 4596,
+    "bounds": [
+      3.0,
+      3.0,
+      2.18
+    ],
+    "texture": [
+      1024,
+      1024
+    ],
+    "source": "Tools/RaidArt/Source/GoblinHut.blend"
+  },
+  {
+    "name": "GoblinTent",
+    "triangles": 4592,
+    "bounds": [
+      2.0,
+      2.0,
+      1.57
+    ],
+    "texture": [
+      1024,
+      1024
+    ],
+    "source": "Tools/RaidArt/Source/GoblinTent.blend"
+  },
+  {
+    "name": "Longsword",
+    "triangles": 2000,
+    "bounds": [
+      0.2699,
+      0.1433,
+      1.2
+    ],
+    "texture": [
+      2048,
+      2048
+    ],
+    "source": "Tools/RaidArt/Source/Longsword.blend",
+    "grip_offset": 0.405
+  },
+  {
+    "name": "Dagger",
+    "triangles": 2000,
+    "bounds": [
+      0.1886,
+      0.0867,
+      0.6
+    ],
+    "texture": [
+      2048,
+      2048
+    ],
+    "source": "Tools/RaidArt/Source/Dagger.blend",
+    "grip_offset": 0.165
+  },
+  {
+    "name": "Club",
+    "triangles": 1046,
+    "bounds": [
+      0.2691,
+      0.2838,
+      0.82
+    ],
+    "texture": [
+      256,
+      256
+    ],
+    "source": "Tools/Characters/Goblin/GoblinKit.blend",
+    "grip_offset": 0.205
+  },
+  {
+    "name": "Staff",
+    "triangles": 1740,
+    "bounds": [
+      0.261,
+      0.1621,
+      1.46
+    ],
+    "texture": [
+      256,
+      256
+    ],
+    "source": "Tools/Characters/Goblin/GoblinKit.blend",
+    "grip_offset": 0.25
+  },
+  {
+    "name": "WolfFang",
+    "triangles": 66,
+    "bounds": [
+      0.2091,
+      0.2107,
+      0.5
+    ],
+    "texture": [
+      256,
+      256
+    ],
+    "source": "Tools/Characters/Goblin/GoblinKit.blend"
+  }
+]

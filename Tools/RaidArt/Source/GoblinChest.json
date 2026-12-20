@@ -1,0 +1,60 @@
+{
+  "input": "GoblinChest.png",
+  "status": "PASS",
+  "step": "complete",
+  "input_sha256": "63e98498ebe2366cf721d30c499016a2bd9c579d512ce3c15e0674e5feb43c47",
+  "quality": "draft",
+  "seed": 42,
+  "cache_key": "107f98ef399de11c3f7e7e5144a8dcb3d40a00eae78b15e2f9fcb3e284d90d46",
+  "cache_hit": false,
+  "comfy_job": "84bb0595-5cb7-4b26-aeec-9cbcb5dfa944",
+  "input_seconds": 90.63,
+  "source_sha256": "32d7311464904fd1cbfa77443d84a51f507f0becaa9530e6b07cd309ac804b06",
+  "profile": "Static",
+  "review": [],
+  "target_triangles": 4600,
+  "bones": 0,
+  "input_triangles": 16000,
+  "components": 1,
+  "removed_fragments": 0,
+  "open_edges_before": 0,
+  "pivot_normalized": [
+    0.5,
+    0.5,
+    0.0
+  ],
+  "open_edges": 0,
+  "nonmanifold_edges": 1,
+  "triangles": 4600,
+  "reduction_pct": 71.25,
+  "p99_error_pct": 0.2093,
+  "worst_error_pct": 1.1956,
+  "dimensions_m": [
+    1.0,
+    0.9512574,
+    0.6723236
+  ],
+  "bounds_min_m": [
+    -0.5,
+    -0.4756287,
+    0.0
+  ],
+  "bounds_max_m": [
+    0.5,
+    0.4756287,
+    0.6723236
+  ],
+  "box_colliders": 1,
+  "texture": "GoblinChest_BaseColor.png",
+  "texture_px": [
+    1024,
+    1024
+  ],
+  "outputs": {
+    "GoblinChest.glb": {
+      "bones": 0,
+      "triangles": 4600
+    }
+  },
+  "seconds": 96.56
+}

@@ -1,0 +1,60 @@
+{
+  "input": "GoblinHut.png",
+  "status": "PASS",
+  "step": "complete",
+  "input_sha256": "faf6d278bf299b80e1402b1d66703895a9e187f4f1acc3e1ee5d9900a1fab170",
+  "quality": "draft",
+  "seed": 42,
+  "cache_key": "4357b8c8b176f544aefcd7ce42407fd6fca222e616258ad3c278fb5c80268eff",
+  "cache_hit": false,
+  "comfy_job": "1eb51167-92cf-4ad3-93f8-804b8d47222c",
+  "input_seconds": 40.44,
+  "source_sha256": "8b2ea342771e56b174843814e5537a8caa3f64ba0d4194eef46297d60f11dfe1",
+  "profile": "Static",
+  "review": [],
+  "target_triangles": 4600,
+  "bones": 0,
+  "input_triangles": 16000,
+  "components": 2,
+  "removed_fragments": 0,
+  "open_edges_before": 0,
+  "pivot_normalized": [
+    0.5,
+    0.5,
+    0.0
+  ],
+  "open_edges": 0,
+  "nonmanifold_edges": 1,
+  "triangles": 4600,
+  "reduction_pct": 71.25,
+  "p99_error_pct": 0.2987,
+  "worst_error_pct": 3.0476,
+  "dimensions_m": [
+    0.9354113,
+    1.0,
+    0.5778342
+  ],
+  "bounds_min_m": [
+    -0.4677056,
+    -0.5,
+    0.0
+  ],
+  "bounds_max_m": [
+    0.4677056,
+    0.5,
+    0.5778342
+  ],
+  "box_colliders": 1,
+  "texture": "GoblinHut_BaseColor.png",
+  "texture_px": [
+    1024,
+    1024
+  ],
+  "outputs": {
+    "GoblinHut.glb": {
+      "bones": 0,
+      "triangles": 4600
+    }
+  },
+  "seconds": 45.68
+}

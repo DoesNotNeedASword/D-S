@@ -1,0 +1,60 @@
+{
+  "input": "GoblinTent.png",
+  "status": "PASS",
+  "step": "complete",
+  "input_sha256": "22f6d4c6e7e6b366a1c78de8bd38b3e53989a1b795e73105bd9bfc0a5a19c764",
+  "quality": "draft",
+  "seed": 42,
+  "cache_key": "b5b59efbd72e396817a173832d5e6ab61170d37961cad57fe7ac3be6f89f112e",
+  "cache_hit": false,
+  "comfy_job": "1bc63ea1-1de4-48d6-b931-b92d23ab65bd",
+  "input_seconds": 31.15,
+  "source_sha256": "ad389392101fd3f1829fc19055651f517fc4a791f2cbfb89203fd104d6d7ca5b",
+  "profile": "Static",
+  "review": [],
+  "target_triangles": 4600,
+  "bones": 0,
+  "input_triangles": 15996,
+  "components": 1,
+  "removed_fragments": 0,
+  "open_edges_before": 0,
+  "pivot_normalized": [
+    0.5,
+    0.5,
+    0.0
+  ],
+  "open_edges": 0,
+  "nonmanifold_edges": 2,
+  "triangles": 4600,
+  "reduction_pct": 71.24,
+  "p99_error_pct": 0.1766,
+  "worst_error_pct": 0.9023,
+  "dimensions_m": [
+    1.0,
+    0.9815193,
+    0.7380387
+  ],
+  "bounds_min_m": [
+    -0.5,
+    -0.4907596,
+    0.0
+  ],
+  "bounds_max_m": [
+    0.5,
+    0.4907596,
+    0.7380387
+  ],
+  "box_colliders": 1,
+  "texture": "GoblinTent_BaseColor.png",
+  "texture_px": [
+    1024,
+    1024
+  ],
+  "outputs": {
+    "GoblinTent.glb": {
+      "bones": 0,
+      "triangles": 4600
+    }
+  },
+  "seconds": 35.95
+}

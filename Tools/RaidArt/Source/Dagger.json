@@ -1,0 +1,67 @@
+{
+  "input": "Dagger.png",
+  "status": "PASS",
+  "step": "complete",
+  "input_sha256": "e62774a658163b1af82146a145d8d56a1328db389c5734fc0c5e25fca0ea4a5c",
+  "quality": "standard",
+  "seed": 42,
+  "cache_key": "bb3d2339ea95b77e7452cc2a97d2e534a012e134ffa088783c8c6638d825fa01",
+  "cache_hit": true,
+  "input_seconds": 0.03,
+  "source_sha256": "092d3681d110cbaa586081eeff495ca870199dd5efb0083cc7e6e2b3eb7dfa25",
+  "profile": "Weapon",
+  "review": [],
+  "target_triangles": 2000,
+  "bones": 0,
+  "input_triangles": 32000,
+  "components": 1,
+  "removed_fragments": 0,
+  "open_edges_before": 0,
+  "orientation": "taper",
+  "grip_fraction": 0.225,
+  "shoulder_fraction": 0.375,
+  "pivot_normalized": [
+    0.50093,
+    0.54031,
+    0.225
+  ],
+  "open_edges": 0,
+  "nonmanifold_edges": 0,
+  "triangles": 2000,
+  "reduction_pct": 93.75,
+  "p99_error_pct": 0.0562,
+  "worst_error_pct": 0.1211,
+  "projection": {
+    "weight_mean": 0.303,
+    "shoulder_offset": 0,
+    "texture_size": 2048
+  },
+  "dimensions_m": [
+    0.1131337,
+    0.0520464,
+    0.36
+  ],
+  "bounds_min_m": [
+    -0.0566897,
+    -0.0280605,
+    -0.0809641
+  ],
+  "bounds_max_m": [
+    0.056444,
+    0.0239859,
+    0.2790359
+  ],
+  "box_colliders": 3,
+  "texture": "Dagger_BaseColor.png",
+  "texture_px": [
+    2048,
+    2048
+  ],
+  "outputs": {
+    "Dagger.glb": {
+      "bones": 0,
+      "triangles": 2000
+    }
+  },
+  "seconds": 6.52
+}

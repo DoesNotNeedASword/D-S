@@ -59,12 +59,7 @@ Shader "DungeonsNShops/Enamel"
                 half rim = pow(1-saturate(dot(n,view)),3);
                 half spec = pow(saturate(dot(n,normalize(sun.direction+view))),32) * sun.shadowAttenuation;
                 base += min(paint, .35h) * (.13h*rim+.13h*spec);
-                if (_SurfaceKind > 3.5h)
-                {
-                    half steel = smoothstep(.075h,.20h,luma);
-                    base = lerp(base, luma*half3(.91h,1.02h,1.13h)*(.89h+.42h*sunlit)+spec*.25h,steel);
-                }
-                else if (_SurfaceKind > 2.5h)
+                if (_SurfaceKind > 2.5h)
                 {
                     // Embossed coins share a single atlas for all denominations.
                     base = (1.52h*luma+.02h+spec*.25h) * _BaseColor.rgb;
