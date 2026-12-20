@@ -13,11 +13,24 @@ namespace DungeonsNShops
         private int previewId;
         private RouteProbe probe = new();
 
+        private bool LabelVisible(WorldState world, TextMesh label, float hideWithin)
+        {
+            Vector3 origin = camera.transform.position;
+            Vector3 target = label.transform.position;
+            if (Map.Distance(origin, target) <= hideWithin) return false;
+            var ray = new Ray(origin, target - origin);
+            float distance = Vector3.Distance(origin, target);
+            foreach (var f in world.furniture)
+                if (f.Bounds.IntersectRay(ray, out float depth) && depth < distance && !world.Moving(f.id))
+                    return false;
+            return true;
+        }
+
         private void RenderFurniture(WorldState world, PlayerState player, Vector2 aim)
         {
             foreach (var service in ShopLayout.Services)
                 if (labels.TryGetValue(service, out var serviceLabel))
-                    serviceLabel.gameObject.SetActive(Map.Distance(player.position, Map.SitePosition(service)) > 2.3f);
+                    serviceLabel.gameObject.SetActive(LabelVisible(world, serviceLabel, 2.3f));
             foreach (var reservation in reservations.Values) reservation.gameObject.SetActive(false);
             foreach (var entry in placed)
                 if (entry.Key > world.furniture.Count) entry.Value.root.gameObject.SetActive(false);
@@ -38,7 +51,7 @@ namespace DungeonsNShops
                 view.root.SetPositionAndRotation(f.position, f.Rotation);
                 if (view.title)
                 {
-                    view.title.gameObject.SetActive(Map.Distance(player.position, f.position) > 3.15f && player.movingFurniture == 0);
+                    view.title.gameObject.SetActive(player.movingFurniture == 0 && LabelVisible(world, view.title, 3.15f));
                     view.title.text = language.Text("site." + f.kind);
                     view.title.transform.rotation = Quaternion.Euler(0, aim.x, 0);
                 }
