@@ -1,0 +1,14 @@
+{
+    "name": "Game.Items.Editor",
+    "rootNamespace": "Game.Items.Editor",
+    "references": [
+        "Game.Items.Core",
+        "Game.Items.Xlsx",
+        "Game.Items.Unity"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "noEngineReferences": false,
+    "autoReferenced": true
+}

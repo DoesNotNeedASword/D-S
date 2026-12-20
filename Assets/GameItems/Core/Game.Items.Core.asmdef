@@ -1,0 +1,8 @@
+{
+    "name": "Game.Items.Core",
+    "rootNamespace": "Game.Items.Core",
+    "references": [],
+    "includePlatforms": [],
+    "noEngineReferences": true,
+    "autoReferenced": true
+}

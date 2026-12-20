@@ -1,0 +1,10 @@
+{
+    "name": "Game.Items.Unity",
+    "rootNamespace": "Game.Items.Unity",
+    "references": [
+        "Game.Items.Core"
+    ],
+    "includePlatforms": [],
+    "noEngineReferences": false,
+    "autoReferenced": true
+}

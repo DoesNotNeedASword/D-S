@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "items": [
+    {
+      "Id": "bow.hunter",
+      "NameKey": "item.19",
+      "Category": "Weapon",
+      "Rarity": "Uncommon",
+      "Price": 36,
+      "Weight": 1.25,
+      "Stackable": false,
+      "IconKey": "InventoryArt/19",
+      "ModelKey": "Atelier/Bow",
+      "Stats": {
+        "damage": 21,
+        "drawSeconds": 1.2
+      }
+    },
+    {
+      "Id": "ammo.arrow",
+      "NameKey": "item.24",
+      "Category": "Ammunition",
+      "Rarity": "Common",
+      "Price": 2,
+      "Weight": 0.05,
+      "Stackable": true,
+      "IconKey": "InventoryArt/24",
+      "ModelKey": "Atelier/Arrow",
+      "Stats": {
+        "maxStack": 30
+      }
+    }
+  ]
+}

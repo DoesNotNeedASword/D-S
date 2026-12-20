@@ -1,0 +1,10 @@
+{
+    "name": "Game.Items.Xlsx",
+    "rootNamespace": "Game.Items.Xlsx",
+    "references": [
+        "Game.Items.Core"
+    ],
+    "includePlatforms": [],
+    "noEngineReferences": true,
+    "autoReferenced": true
+}
