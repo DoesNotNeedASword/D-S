@@ -11,7 +11,7 @@ namespace DungeonsNShops
         private void RenderShopper(WorldState state, float dt)
         {
             var visitor = state.customer;
-            RenderPayments(visitor);
+            RenderPayments(state, visitor);
             customer.SetActive(visitor?.id > 0);
             if (!customer.activeSelf) return;
             var motion = rigged[customer];

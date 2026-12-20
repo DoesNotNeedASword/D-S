@@ -1,6 +1,71 @@
 {
   "entries": [
     {
+      "key": "bind.furniture",
+      "ru": "Перенос мебели",
+      "en": "Move furniture"
+    },
+    {
+      "key": "site.Chest",
+      "ru": "Сундук",
+      "en": "Chest"
+    },
+    {
+      "key": "site.Carpenter",
+      "ru": "Мебельщик",
+      "en": "Carpenter"
+    },
+    {
+      "key": "site.Cabinet",
+      "ru": "Шкаф",
+      "en": "Cabinet"
+    },
+    {
+      "key": "site.Table",
+      "ru": "Обеденный стол",
+      "en": "Dining table"
+    },
+    {
+      "key": "layout.hands",
+      "ru": "Расстановка мебели",
+      "en": "Moving furniture"
+    },
+    {
+      "key": "layout.help",
+      "ru": "{0} поставить · {1} повернуть · {2} отменить",
+      "en": "{0} place · {1} rotate · {2} cancel"
+    },
+    {
+      "key": "layout.aim",
+      "ru": "Наведите на свободный участок пола",
+      "en": "Aim at a clear spot on the floor"
+    },
+    {
+      "key": "layout.storage",
+      "ru": "Перетащите предмет между сетками. Размер и свойства сохранятся.",
+      "en": "Drag items between grids. Size and effects are preserved."
+    },
+    {
+      "key": "layout.sale",
+      "ru": "В казне {0}. Оплата при установке. Отмена бесплатна.",
+      "en": "Funds {0}. Pay when placing. Cancel for free."
+    },
+    {
+      "key": "error.layout",
+      "ru": "Нет места или закрыт проход покупателю. Попробуйте повернуть предмет.",
+      "en": "No space or the customer route is blocked. Try rotating."
+    },
+    {
+      "key": "error.layoutTrading",
+      "ru": "Закройте лавку и дождитесь ухода покупателей.",
+      "en": "Close the shop and wait for shoppers to leave."
+    },
+    {
+      "key": "layout.table",
+      "ru": "{0} переместить стол",
+      "en": "{0} move table"
+    },
+    {
       "key": "title",
       "ru": "Лавка и подземелье",
       "en": "Shop & Dungeon"
@@ -612,8 +677,8 @@
     },
     {
       "key": "hud.shopControls",
-      "ru": "{0} действие · {1} взять товар · {2} бросить ящик · {3} рюкзак",
-      "en": "{0} interact · {1} take goods · {2} throw crate · {3} backpack"
+      "ru": "{0} действие · {1} взять товар · {2} бросить ящик · {3} рюкзак · {4} мебель",
+      "en": "{0} interact · {1} take goods · {2} throw crate · {3} backpack · {4} furniture"
     },
     {
       "key": "hud.crateActive",

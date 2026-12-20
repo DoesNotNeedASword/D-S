@@ -153,6 +153,7 @@ namespace DungeonsNShops
                     priced.marketPrice = action.extra < 0;
                     break;
                 case ActionKind.Open:
+                    if (State.players.Exists(p => p.movingFurniture != 0)) return "error.busy";
                     if (target.Site != Site.Sign) return "error.reach";
                     if (State.phase != DayPhase.Preparation || player.ep < balance.shiftEnergy) return "error.shift";
                     State.phase = DayPhase.Trading;
@@ -269,7 +270,7 @@ namespace DungeonsNShops
                 CustomerPhase.Choosing => CustomerRoute.ShelfEnd,
                 _ => CustomerRoute.Checkout
             };
-            buyer.yaw = 180;
+            buyer.yaw = 180 + State.Piece(Site.Register).turns * 90;
             if (buyer.phase == CustomerPhase.Leaving) CustomerRoute.Leave(buyer);
             if (buyer.phase != CustomerPhase.Checkout) return;
             foreach (var line in buyer.cart)
@@ -314,7 +315,7 @@ namespace DungeonsNShops
             switch (buyer.phase)
             {
                 case CustomerPhase.Walking:
-                    if (!CustomerRoute.Walk(buyer, delta)) return;
+                    if (!CustomerRoute.Walk(State, buyer, delta)) return;
                     buyer.phase = CustomerPhase.Choosing;
                     buyer.remaining = .7f;
                     break;
@@ -322,11 +323,11 @@ namespace DungeonsNShops
                     Browse(buyer, delta);
                     return;
                 case CustomerPhase.Carrying:
-                    if (!CustomerRoute.Walk(buyer, delta)) return;
+                    if (!CustomerRoute.Walk(State, buyer, delta)) return;
                     buyer.phase = CustomerPhase.Checkout;
                     buyer.payment = Money.Stacks(buyer.price);
                     buyer.remaining = 55;
-                    buyer.yaw = 180;
+                    buyer.yaw = 180 + State.Piece(Site.Register).turns * 90;
                     break;
                 case CustomerPhase.Checkout:
                     if (buyer.collected != 0) return;
@@ -335,7 +336,7 @@ namespace DungeonsNShops
                     CancelVisit(buyer);
                     break;
                 case CustomerPhase.Leaving:
-                    if (!CustomerRoute.Walk(buyer, delta)) return;
+                    if (!CustomerRoute.Walk(State, buyer, delta)) return;
                     State.customer = null;
                     State.nextCustomer = balance.customerInterval;
                     break;
@@ -345,10 +346,11 @@ namespace DungeonsNShops
 
         private void Browse(Customer buyer, float delta)
         {
+            var shelf = State.Piece(Site.Shelf);
             if (buyer.pickingKey < 0)
             {
-                if (!CustomerRoute.Approach(buyer, CustomerRoute.ShelfEnd, delta)) return;
-                buyer.yaw = 180;
+                if (!CustomerRoute.Approach(buyer, shelf.Point(CustomerRoute.ShelfEnd), delta)) return;
+                buyer.yaw = 180 + shelf.turns * 90;
                 buyer.remaining -= delta;
                 if (buyer.remaining <= 0) ChooseNext(buyer);
                 return;
@@ -361,8 +363,8 @@ namespace DungeonsNShops
                 int size = Catalog.Get(stock.item).ShelfSize;
                 if (stock.Key == buyer.pickingKey && stock.count > 0)
                 {
-                    if (!CustomerRoute.Approach(buyer, CustomerRoute.AtProduct(used, size), delta)) return;
-                    buyer.yaw = 180;
+                    if (!CustomerRoute.Approach(buyer, shelf.Point(CustomerRoute.AtProduct(used, size)), delta)) return;
+                    buyer.yaw = 180 + shelf.turns * 90;
                     buyer.remaining -= delta;
                     if (buyer.remaining > 0) return;
                     var decision = CustomerDemand.Evaluate(State, buyer, stock, balance.demandElasticity);

@@ -15,8 +15,9 @@ namespace DungeonsNShops
         private static readonly Color Threat = new(0.86f, 0.24f, 0.23f);
         private readonly Camera camera;
         private readonly Transform shop, raid, craft;
-        private readonly GameObject customer, remote, decoration, heldCrate, sign;
-        private readonly TextMesh signLabel;
+        private readonly GameObject customer, remote, heldCrate;
+        private GameObject decoration, sign;
+        private TextMesh signLabel;
         private Localization language;
         private readonly PartnerOutfit equipment;
         private int lastArchetype = -1;
@@ -49,11 +50,6 @@ namespace DungeonsNShops
             craft = Group("Local alchemy", root);
             BuildShop();
             BuildRaid();
-            Bounds signBounds = ShopTargets.Station(Site.Sign);
-            sign = Box(shop, "Shop sign", signBounds.center, signBounds.size, Threat);
-            models.Part(sign.transform, "Brass crest", new Vector3(0, 0.54f, 0), new Vector3(0.18f, 0.14f, 1.12f), MedievalModels.Brass, roll: 15);
-            Box(shop, "Sign post", signBounds.center + Vector3.down * 0.65f, new Vector3(0.12f, 1.55f, 0.12f), Wood);
-            signLabel = Label(shop, "Sign text", signBounds.center + Vector3.back * 0.1f, 0.022f);
             heldCrate = Box(camera.transform, "Crate in hand", Vector3.zero, new Vector3(0.47f, 0.36f, 0.44f), Wood);
             heldCrate.transform.localPosition = new Vector3(0.35f, -0.32f, 0.64f);
             heldCrate.transform.localRotation = Quaternion.Euler(12, -12, 0);
@@ -70,9 +66,6 @@ namespace DungeonsNShops
             customer = Actor(shop, "Customer", Gold);
             remote = Actor(root, "Partner", Blue);
             equipment = new PartnerOutfit(rigged[remote], models);
-            decoration = Box(shop, "Decoration", new Vector3(6, 1.2f, -8), new Vector3(0.6f, 1, 0.6f), Gold);
-            decoration.transform.rotation = Quaternion.Euler(0, 45, 0);
-            DisplayItem(decoration, (int)Item.Herb);
             for (int i = 0; i < traps.Length; i++)
             {
                 traps[i] = Box(raid, "Trap", Vector3.zero, new Vector3(1.1f, 0.12f, 1.1f), Teal);
@@ -144,7 +137,11 @@ namespace DungeonsNShops
             RenderHands(player, showHands && !making && inRaid, delta);
             if (making) return;
             if (inRaid && state.raid?.id > 0) RenderRaid(state.raid, delta);
-            if (!inRaid) RenderShop(state, delta);
+            if (!inRaid)
+            {
+                RenderFurniture(state, player, aim);
+                RenderShop(state, delta);
+            }
         }
 
         private void RenderHands(PlayerState player, bool visible, float delta)
@@ -193,6 +190,7 @@ namespace DungeonsNShops
         {
             workbench.Dispose();
             models.Dispose();
+            if (previewPaint != null) UnityEngine.Object.Destroy(previewPaint);
         }
 
         private void BuildShop()
@@ -212,53 +210,15 @@ namespace DungeonsNShops
                 models.Part(shop, "East timber", new Vector3(9.74f, 1.4f, beam), new Vector3(0.24f, 2.8f, 0.20f), MedievalModels.Oak);
             }
             models.Part(shop, "Crossbeam", new Vector3(0, 2.36f, 9.73f), new Vector3(20, 0.21f, 0.23f), MedievalModels.Oak);
-            foreach (Rect obstacle in Map.ShopObstacles)
-            {
-                bool rack = obstacle.height > 2;
-                if (rack) continue;
-                models.Table(shop, new Vector3(obstacle.center.x, 0, obstacle.center.y),
-                    new Vector3(obstacle.width, 0.95f, obstacle.height), obstacle.center.y < 0);
-            }
-            for (int side = 0; side < 2; side++)
-            {
-                foreach (float height in new[] { .925f, 1.47f })
-                {
-                    Vector3 center = ShopTargets.RackPosition(side, height);
-                    var rack = Box(shop, "Warehouse shelf", center, new Vector3(.65f,.065f,6.1f), Wood);
-                    rack.GetComponent<Renderer>().enabled = false;
-                    for (int section = 0; section < 3; section++)
-                        models.Shelf(shop, center + Vector3.forward * ((section-1)*2.03f),
-                            new Vector3(2.04f,.065f,.65f), true);
-                }
-                foreach (float end in new[] { -3f, 3f })
-                {
-                    Transform stile = models.Prop(shop, "Shelf");
-                    stile.position = ShopTargets.RackPosition(side, .80f) + Vector3.forward * end;
-                    stile.localRotation = Quaternion.Euler(90,0,0);
-                    stile.localScale = new Vector3(.69f,.10f,1.6f);
-                }
-            }
-            Vector3 bed = Map.SitePosition(Site.Bed);
-            models.Part(shop, "Bed frame", bed + Vector3.up * 0.27f, new Vector3(1.15f, 0.34f, 1.76f), MedievalModels.Oak);
-            models.Part(shop, "Wool blanket", bed + Vector3.up * 0.48f, new Vector3(1.06f, 0.17f, 1.55f), MedievalModels.Cloth);
-            models.Part(shop, "Pillow", bed + new Vector3(0, 0.61f, 0.55f), new Vector3(0.88f, 0.15f, 0.39f), new Color(0.77f, 0.68f, 0.52f));
             Vector3 gatePosition = Map.SitePosition(Site.Gate);
             for (int i = -3; i <= 3; i++)
                 models.Part(shop, "Gate board", gatePosition + new Vector3(i * 0.22f, 1.04f, 0.35f),
                     new Vector3(0.21f, 2.08f - Mathf.Abs(i) * 0.11f, 0.12f), MedievalModels.Wood);
 
-            Vector3 bin = Map.SitePosition(Site.Bin);
-            models.Bin(shop, bin);
-            AddSite(Site.Bin, Stone);
-            AddSite(Site.Warehouse, Teal);
-            AddSite(Site.Shelf, Gold);
-            AddSite(Site.Register, Gold);
             AddSite(Site.Supplier, Blue, true);
+            AddSite(Site.Carpenter, Gold, true);
             AddSite(Site.Bank, Blue, true);
-            AddSite(Site.Bench, Teal);
             AddSite(Site.Gate, Threat);
-            AddSite(Site.Bed, Blue);
-            AddSite(Site.Decor, Teal);
         }
 
         private void AddSite(Site site, Color tint, bool npc = false)
@@ -269,7 +229,7 @@ namespace DungeonsNShops
                 Color.Lerp(tint, MedievalModels.Oak, 0.58f));
             if (npc)
             {
-                GameObject service = Actor(parent, site.ToString(), tint, site == Site.Supplier ? -2 : -1);
+                GameObject service = Actor(parent, site.ToString(), tint, site == Site.Supplier ? -2 : site == Site.Carpenter ? -3 : -1);
                 service.transform.SetPositionAndRotation(point + Vector3.up, Quaternion.Euler(0, 225, 0));
                 serviceActors.Add(service);
             }
@@ -297,6 +257,8 @@ namespace DungeonsNShops
         private void RenderShop(WorldState state, float delta)
         {
             decoration.SetActive(state.decorated);
+            var shelf = state.Piece(Site.Shelf);
+            var bench = state.Piece(Site.Bench);
             foreach (GameObject service in serviceActors)
                 rigged[service].Sample(service.transform.position, false, 0, 0, delta);
             if (displayedPhase != state.phase)
@@ -314,11 +276,12 @@ namespace DungeonsNShops
                 for (int i = 0; i < line.count; i++)
                 {
                     GameObject product = stock[units++];
-                    product.SetActive(true);
+                    product.SetActive(!state.Moving(shelf.id));
                     Bounds bounds = ShopTargets.Product(used, size);
-                    product.transform.position = bounds.center;
+                    product.transform.SetPositionAndRotation(shelf.Point(bounds.center), Quaternion.identity);
                     product.transform.localScale = bounds.size;
                     DisplayItem(product, line.item, true);
+                    product.transform.rotation = shelf.Rotation;
                     used += size;
                 }
             }
@@ -335,8 +298,9 @@ namespace DungeonsNShops
             {
                 if (crate.rackSlot < 0 || crate.rackSlot >= crates.Count) continue;
                 GameObject box = crates[crate.rackSlot];
-                box.SetActive(true);
-                box.transform.position = ShopTargets.CratePosition(crate.rackSlot);
+                var rack = state.Piece(Site.Warehouse, crate.rackSlot % 2);
+                box.SetActive(!state.Moving(rack.id));
+                box.transform.SetPositionAndRotation(rack.Point(ShopTargets.CratePosition(crate.rackSlot)), rack.Rotation);
                 visible |= 1 << crate.rackSlot;
             }
             for (int i = 0; i < crates.Count; i++)
@@ -366,16 +330,19 @@ namespace DungeonsNShops
             {
                 var bottle = Group("Finished potion", shop);
                 bottle.localScale = Vector3.one * .27f;
-                bottle.position = BenchDrop.Position(brews.Count);
                 models.ItemModel(bottle, Item.Brew);
                 brews.Add(bottle.gameObject);
             }
-            for (int i = 0; i < brews.Count; i++) brews[i].SetActive(i < bottleCount);
+            for (int i = 0; i < brews.Count; i++)
+            {
+                brews[i].SetActive(i < bottleCount && !state.Moving(bench.id));
+                brews[i].transform.position = bench.Point(BenchDrop.Position(i));
+            }
             RenderShopper(state, delta);
         }
 
         private static readonly Color AccentGreen = new(0.13f, 0.49f, 0.37f);
-        private void RenderPayments(Customer buyer)
+        private void RenderPayments(WorldState state, Customer buyer)
         {
             int count = buyer?.phase == CustomerPhase.Checkout ? buyer.payment?.Length ?? 0 : 0;
             while (payments.Count < count)
@@ -393,7 +360,7 @@ namespace DungeonsNShops
                 if (!active) continue;
                 int denomination = Money.Denomination(buyer.payment[i]);
                 float height = 0.045f + 0.011f * (buyer.payment[i] / denomination);
-                stack.transform.position = ShopTargets.CoinPosition(i) + Vector3.down * (0.07f - height / 2);
+                stack.transform.position = state.Piece(Site.Register).Point(ShopTargets.CoinPosition(i)) + Vector3.down * (0.07f - height / 2);
                 stack.transform.localScale = new Vector3(0.135f, height, 0.135f);
                 Tint(stack.GetComponentInChildren<MeshRenderer>(), denomination == Money.Gold ? new Color(1, .78f, .28f) : denomination == Money.Silver
                     ? new Color(0.72f, 0.80f, 0.85f) : new Color(0.72f, 0.34f, 0.16f));
@@ -423,7 +390,7 @@ namespace DungeonsNShops
             actor.GetComponent<Renderer>().enabled = false;
             if (creature < 0)
             {
-                string outfit = creature == -2 ? "Courier" : name == "Partner" ? "Field" : "Ranger";
+                string outfit = creature == -2 ? "Courier" : creature == -3 || name == "Partner" ? "Field" : "Ranger";
                 rigged[actor] = CharacterMotion.Spawn(actor.transform, "Human", outfit, 1, 1.24f);
                 return actor;
             }

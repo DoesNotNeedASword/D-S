@@ -4,7 +4,7 @@ using UnityEngine.InputSystem;
 
 namespace DungeonsNShops
 {
-    internal enum Bind { Jump, Sprint, Interact, Use, Inventory, Crate, Crouch }
+    internal enum Bind { Jump, Sprint, Interact, Use, Inventory, Crate, Crouch, Furniture }
 
     internal interface IPlayerInput
     {
@@ -28,7 +28,7 @@ namespace DungeonsNShops
 
     internal sealed class InputSettings
     {
-        private static readonly Key[] Defaults = { Key.Space, Key.LeftShift, Key.E, Key.Q, Key.Tab, Key.R, Key.C };
+        private static readonly Key[] Defaults = { Key.Space, Key.LeftShift, Key.E, Key.Q, Key.Tab, Key.R, Key.C, Key.B };
         private readonly Key[] keys = new Key[Defaults.Length];
         public float Sensitivity { get; private set; } = PlayerPrefs.GetFloat("prototype.sensitivity", 1);
         public float Volume { get; private set; } = PlayerPrefs.GetFloat("prototype.volume", 0.8f);

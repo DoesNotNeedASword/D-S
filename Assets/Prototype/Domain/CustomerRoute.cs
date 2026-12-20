@@ -13,7 +13,8 @@ namespace DungeonsNShops
         private static readonly Vector3 Corner = Till + new Vector3(-2.12f, 0, 1.32f);
         public static readonly Vector3 Checkout = Till + new Vector3(.48f, 0, 1.03f);
         public static readonly Vector3 ShelfEnd = Shelf - Vector3.right * .69f;
-        private static readonly Vector3[] Arrival = { Corner, Shelf + Vector3.right * .69f };
+        public static readonly Vector3 ShelfStart = Shelf + Vector3.right * .69f;
+        private static readonly Vector3[] Arrival = { Corner, ShelfStart };
         private static readonly Vector3[] ToTill = { Corner, Checkout };
         private static readonly Vector3[] Exit = { Corner, Entrance };
 
@@ -27,8 +28,27 @@ namespace DungeonsNShops
             buyer.waypoint = buyer.position.z >= Checkout.z ? 1 : 0;
         }
 
-        public static bool Walk(Customer buyer, float dt)
+        public static bool Walk(WorldState world, Customer buyer, float dt)
         {
+            if (world.layoutRevision > 0)
+            {
+                if (buyer.route == null || buyer.routedPhase != buyer.phase)
+                {
+                    var goal = buyer.phase switch
+                    {
+                        CustomerPhase.Walking => world.Piece(Site.Shelf).Point(ShelfStart),
+                        CustomerPhase.Carrying => world.Piece(Site.Register).Point(Checkout),
+                        _ => Entrance
+                    };
+                    buyer.route = new ShopNavigation(world.furniture).Find(buyer.position, goal);
+                    buyer.routedPhase = buyer.phase;
+                }
+                if (buyer.route == null || !Approach(buyer, buyer.route.Peek(), dt, 1.9f)) return false;
+                buyer.route.Dequeue();
+                if (buyer.route.Count != 0) return false;
+                buyer.route = null;
+                return true;
+            }
             var path = buyer.phase switch
             {
                 CustomerPhase.Walking => Arrival,

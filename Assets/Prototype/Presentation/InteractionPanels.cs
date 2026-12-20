@@ -22,7 +22,7 @@ namespace DungeonsNShops
                 float scrollPosition = scroll != null ? scroll.verticalNormalizedPosition : 1;
                 scroll = null;
                 UiFactory.Clear(panel);
-                if (mode == ScreenMode.Inventory) Inventory(player, close);
+                if (mode == ScreenMode.Inventory) Inventory(world, player, close);
                 if (mode == ScreenMode.Site) SitePanel(world, player, close);
                 if (mode == ScreenMode.Craft && world.craft != null) CraftPanel(world.craft);
                 if (scroll != null)
@@ -68,6 +68,8 @@ namespace DungeonsNShops
 
             return site switch
             {
+                Site.Chest or Site.Cabinet => world.furniture.Find(f => f.id == StorageId)?.revision ?? -1,
+                Site.Carpenter => world.money,
                 Site.Supplier => HashCode.Combine(world.day, world.deliveries.Count, player.quickSlots),
                 Site.Bench => HashCode.Combine(world.craft?.id ?? 0, InventoryStamp(player)),
                 Site.Bank => HashCode.Combine(world.money, world.debt),
@@ -80,6 +82,9 @@ namespace DungeonsNShops
             Heading("site." + site);
             switch (site)
             {
+                case Site.Carpenter: Carpenter(world, close); break;
+                case Site.Cabinet:
+                case Site.Chest: Storage(world, player); break;
                 case Site.Shelf: Prices(world); break;
                 case Site.Supplier: Supplier(world, player); break;
                 case Site.Bank:

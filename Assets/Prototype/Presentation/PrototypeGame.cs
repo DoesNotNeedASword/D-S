@@ -107,7 +107,27 @@ namespace DungeonsNShops
 
             ShopTarget target = screen == ScreenMode.Play && player.zone == Zone.Shop && !player.ready
                 ? ShopTargets.Find(world, player.position, aim.x, aim.y, player.HoldingCrate, player.EyeHeight) : default;
-            if (screen == ScreenMode.Play)
+            if (screen == ScreenMode.Play && player.movingFurniture != 0)
+            {
+                target = default;
+                if (input.Pressed(Bind.Furniture)) Command(ActionKind.CancelFurniture);
+                else if (input.Pressed(Bind.Crate)) Command(ActionKind.RotateFurniture);
+                else if (input.Pressed(Bind.Interact))
+                {
+                    session.Move(motion);
+                    Command(ActionKind.PlaceFurniture);
+                }
+            }
+            else if (screen == ScreenMode.Play && player.zone == Zone.Shop && !player.HoldingCrate && input.Pressed(Bind.Furniture))
+            {
+                var piece = ShopLayout.Aimed(world, player, aim.x, aim.y);
+                if (piece != null)
+                {
+                    session.Move(motion);
+                    Command(ActionKind.LiftFurniture, piece.id);
+                }
+            }
+            else if (screen == ScreenMode.Play)
             {
                 if (player.night != NightChoice.Sleeping && keyboard?.fKey.wasPressedThisFrame == true && world.phase == DayPhase.Night)
                     Command(ActionKind.Ready);
@@ -224,6 +244,12 @@ namespace DungeonsNShops
                 case Site.Gate: Command(ActionKind.Enter); break;
                 case Site.Bed: Command(ActionKind.Sleep); break;
                 case Site.Decor: Command(ActionKind.Decor); break;
+                case Site.Chest:
+                case Site.Cabinet:
+                    ui.StorageId = target.Id;
+                    Show(ScreenMode.Site, target.Site);
+                    break;
+                case Site.Carpenter:
                 case Site.Shelf:
                 case Site.Supplier:
                 case Site.Bank:
@@ -245,6 +271,7 @@ namespace DungeonsNShops
                     Show(ScreenMode.Play);
             }
 
+            if (screen == ScreenMode.Site && !ui.CanViewStorage(world, player)) Show(ScreenMode.Play);
             bool crafting = world.craft?.id > 0 && world.craft.owner == player.id;
             if (crafting && screen != ScreenMode.Craft) Show(ScreenMode.Craft);
             if (!crafting && screen == ScreenMode.Craft) Show(ScreenMode.Play);
@@ -254,7 +281,10 @@ namespace DungeonsNShops
         {
             switch (screen)
             {
-                case ScreenMode.Play: Show(ScreenMode.Pause); break;
+                case ScreenMode.Play:
+                    if (session.LocalPlayer.movingFurniture != 0) Command(ActionKind.CancelFurniture);
+                    else Show(ScreenMode.Pause);
+                    break;
                 case ScreenMode.Site:
                 case ScreenMode.Inventory:
                 case ScreenMode.Pause: Show(ScreenMode.Play); break;

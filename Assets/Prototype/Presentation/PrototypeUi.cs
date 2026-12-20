@@ -156,7 +156,12 @@ namespace DungeonsNShops
             if (player.fireWard > 0) hands.text += " · " + T("effect.fireResist", Mathf.CeilToInt(player.fireWard));
             help.text = inRaid ? T("hud.controls", bindings.Display(Bind.Use), bindings.Display(Bind.Inventory), bindings.Display(Bind.Crouch))
                 : T("hud.shopControls", bindings.Display(Bind.Interact), bindings.Display(Bind.Use),
-                    bindings.Display(Bind.Crate), bindings.Display(Bind.Inventory));
+                    bindings.Display(Bind.Crate), bindings.Display(Bind.Inventory), bindings.Display(Bind.Furniture));
+            if (player.movingFurniture != 0)
+            {
+                hands.text = T("layout.hands");
+                help.text = T("layout.help", bindings.Display(Bind.Interact), bindings.Display(Bind.Crate), bindings.Display(Bind.Furniture));
+            }
             for (int i = 0; i < slots.Length; i++)
             {
                 slotColors[i].gameObject.SetActive(i < player.quickSlots);
@@ -176,6 +181,7 @@ namespace DungeonsNShops
             if (mode == ScreenMode.Play)
             {
                 if (player.night == NightChoice.Sleeping) target = T("hud.sleep");
+                else if (player.movingFurniture != 0) target = T("layout.aim");
                 else if (player.ready) target = T("hud.ready");
                 else
                 {
@@ -249,6 +255,7 @@ namespace DungeonsNShops
                         ? T("hud.stock", interact, world.shelf.Used, ShopShelf.Capacity,
                             Catalog.Get(player.carriedCrate.item).ShelfSize)
                         : T("hud.interact", interact, T("hud.shelfPrices", world.shelf.Used, ShopShelf.Capacity));
+                case Site.Table: return T("layout.table", bindings.Display(Bind.Furniture));
                 case Site.Register: return T("hud.register", Currency(world.money));
                 case Site.Warehouse:
                     return player.HoldingCrate ? T("hud.interact", interact, T("hud.placeCrate")) : T("hud.aimCrate");
@@ -318,7 +325,7 @@ namespace DungeonsNShops
             {
                 string binding = T("bind." + value.ToString().ToLowerInvariant());
                 ui.Button(panel, rebinding == value ? T("settings.press") :
-                    T("settings.bind", binding, settings.Display(value)), () => bind(value));
+                    T("settings.bind", binding, settings.Display(value)), () => bind(value), 33);
             }
 
             Button(panel, "settings.reset", reset);

@@ -258,6 +258,62 @@ namespace DungeonsNShops
                     Check(runtime.LocalPlayer.Quick(3) == null && InventoryLayout.At(runtime.LocalPlayer, 39)?.item == (int)Item.Trap,
                         "hover key assigns and drop back clears shortcut");
                     FindButton("panel.close").onClick.Invoke();
+                    var chest = runtime.State.Piece(Site.Chest);
+                    simulatedInput.aim = Aim(runtime.LocalPlayer, chest.Bounds.center, chest.position + Vector3.back * 2);
+                    simulatedInput.next = Bind.Interact;
+                    stage = 101;
+                }
+                else if (stage == 101 && HasButton("panel.close"))
+                {
+                    var cells = UnityEngine.Object.FindObjectsByType<InventoryCell>();
+                    if (cells.Length != GameWorld.StorageCells) return;
+                    cells.First(c => c.Index == 40).OnDrop(new UnityEngine.EventSystems.PointerEventData(UnityEngine.EventSystems.EventSystem.current)
+                    {
+                        pointerDrag = cells.First(c => c.Index == 39).gameObject
+                    });
+                    holdUntil = EditorApplication.timeSinceStartup + .5;
+                    stage++;
+                }
+                else if (stage == 102 && EditorApplication.timeSinceStartup > holdUntil)
+                {
+                    var chest = runtime.State.Piece(Site.Chest);
+                    Check(chest.contents.Single().item == (int)Item.Trap, "drag to storage from second row of footprint");
+                    if (Application.isBatchMode) Capture("Chest");
+                    FindButton("panel.close").onClick.Invoke();
+                    simulatedInput.next = Bind.Furniture;
+                    stage++;
+                }
+                else if (stage == 103 && runtime.LocalPlayer.movingFurniture != 0)
+                {
+                    var bench = runtime.State.Piece(Site.Bench);
+                    simulatedInput.aim = Aim(runtime.LocalPlayer, bench.position, bench.position + Vector3.back * 2.5f);
+                    holdUntil = EditorApplication.timeSinceStartup + .55;
+                    stage++;
+                }
+                else if (stage == 104 && EditorApplication.timeSinceStartup > holdUntil)
+                {
+                    Check(GameObject.Find("Furniture preview").GetComponentInChildren<MeshRenderer>().sharedMaterial.GetColor("_Tint").r > .9f,
+                        "red preview over bench");
+                    if (Application.isBatchMode) Capture("PlacementBlocked");
+                    simulatedInput.next = Bind.Crate;
+                    simulatedInput.aim = Aim(runtime.LocalPlayer, new Vector3(-2.5f, 0, -2), new Vector3(-2.5f, 0, -4.5f));
+                    holdUntil = EditorApplication.timeSinceStartup + .55;
+                    stage++;
+                }
+                else if (stage == 105 && EditorApplication.timeSinceStartup > holdUntil)
+                {
+                    Check(GameObject.Find("Furniture preview").GetComponentInChildren<MeshRenderer>().sharedMaterial.GetColor("_Tint").g > .9f,
+                        "green preview over empty floor");
+                    if (Application.isBatchMode) Capture("PlacementFree");
+                    simulatedInput.next = Bind.Interact;
+                    stage++;
+                }
+                else if (stage == 106 && runtime.LocalPlayer.movingFurniture == 0)
+                {
+                    var chest = runtime.State.Piece(Site.Chest);
+                    Check(chest.turns == 1 && chest.position == new Vector3(-2.5f, 0, -2) && chest.contents.Count == 1,
+                        "place rotated loaded chest via input");
+                    stage = 12;
                     PlayerState player = runtime.LocalPlayer;
                     // Real pickup input with two different formulas on the same bench.
                     runtime.State.benchBottles.Add(new BenchDrop { id = runtime.State.nextId++, formula = new PotionEffects { fireResist = 30 } });
@@ -438,6 +494,7 @@ namespace DungeonsNShops
         {
             CustomerChecks.Run();
             RaidChecks.Run();
+            FurnitureChecks.Run();
             AlchemyOverflow();
             UnityEngine.Random.InitState(4821);
             Balance balance = new();
@@ -825,6 +882,19 @@ namespace DungeonsNShops
             guest.Command(ActionKind.TakeBrew, guest.State.benchBottles[0].id);
             Until(guest, () => guest.State.benchBottles.Count == 0 && guest.LocalPlayer.inventory.Any(b => b.formula.fireResist == 17),
                 "guest targets and receives the host bottle");
+            var chest = host.State.Piece(Site.Chest);
+            guest.Move(Aim(visitor, chest.Bounds.center, chest.position + Vector3.back * 2));
+            guest.Command(ActionKind.LiftFurniture, chest.id);
+            Until(guest, () => guest.LocalPlayer.movingFurniture == chest.id, "guest picks up chest");
+            guest.Command(ActionKind.RotateFurniture);
+            guest.Move(Aim(visitor, new Vector3(3, 0, -5), new Vector3(3, 0, -7)));
+            guest.Command(ActionKind.PlaceFurniture);
+            Until(guest, () => guest.State.Piece(Site.Chest).turns == 1 && chest.position == new Vector3(3, 0, -5),
+                "replicated furniture placement");
+            int brew = guest.LocalPlayer.inventory.Find(b => b.formula.fireResist == 17).cell;
+            guest.Command(ActionKind.TransferChest, chest.id, GameWorld.StorageCode(chest.revision, brew, 40));
+            Until(guest, () => guest.State.Piece(Site.Chest).contents.Count == 1 && chest.contents[0].formula.fireResist == 17,
+                "guest deposits an individual potion");
             Crate crate = host.State.warehouse[0];
             guest.Move(Aim(visitor, ShopTargets.CratePosition(crate.rackSlot), new Vector3(-7, 0, 1.15f)));
             guest.Command(ActionKind.CarryCrate, crate.id);

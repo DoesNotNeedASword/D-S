@@ -22,7 +22,7 @@ namespace DungeonsNShops
                 command(ActionKind.MoveInventory, hoveredCell.Index, InventoryLayout.HotbarStart + hotbarIndex);
         }
 
-        private void Inventory(PlayerState player, Action close)
+        private void Inventory(WorldState world, PlayerState player, Action close)
         {
             Heading("panel.inventory");
             inventoryHint = ui.Label(panel, T("inventory.hint"), 36, 17);
@@ -54,7 +54,7 @@ namespace DungeonsNShops
             for (int i = 0; i < InventoryLayout.HotbarSize; i++)
                 AddCell(shortcuts, InventoryLayout.HotbarStart + i);
             RectTransform actions = ui.Row(panel, 38);
-            if (player.zone == Zone.Shop && Map.Distance(player.position, Map.SitePosition(Site.Warehouse)) <= 3.1f)
+            if (player.zone == Zone.Shop && ShopLayout.Near(world, player.position, Site.Warehouse))
             {
                 var target = ui.Box(actions, "Pack merchandise", UiFactory.Accent);
                 target.gameObject.AddComponent<InventoryCell>().Drop = (from, _) => command(ActionKind.PackStock, from, 0);
@@ -65,11 +65,11 @@ namespace DungeonsNShops
             RefreshInventory(player);
         }
 
-        private static void Position(RectTransform rect, int cell, Vector2Int size)
+        private static void Position(RectTransform rect, int cell, Vector2Int size, int pitch = Pitch)
         {
-            Vector2 topLeft = new(cell % InventoryLayout.Columns * Pitch, -cell / InventoryLayout.Columns * Pitch);
+            Vector2 topLeft = new(cell % InventoryLayout.Columns * pitch, -cell / InventoryLayout.Columns * pitch);
             UiFactory.Anchor(rect, Vector2.up, Vector2.up,
-                topLeft + new Vector2(1, 1 - size.y * Pitch), topLeft + new Vector2(size.x * Pitch - 1, -1));
+                topLeft + new Vector2(1, 1 - size.y * pitch), topLeft + new Vector2(size.x * pitch - 1, -1));
         }
 
         private RectTransform AddCell(Transform parent, int index)

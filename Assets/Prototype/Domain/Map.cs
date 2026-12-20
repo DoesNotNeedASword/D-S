@@ -18,6 +18,8 @@ namespace DungeonsNShops
             Site.Bank => new(8, 0, 0),
             Site.Bench => new(-7, 0, -4),
             Site.Gate => new(0, 0, 9),
+            Site.Chest => new(-2.5f, 0, -5),
+            Site.Carpenter => new(6, 0, -4),
             Site.Bed => new(-7, 0, -8),
             Site.Decor => new(6, 0, -8),
             Site.Sign => new(1.9f, 0, 4.65f),
@@ -64,7 +66,7 @@ namespace DungeonsNShops
             return nearest;
         }
 
-        public static Vector3 Move(Zone zone, Vector3 from, Vector3 delta, RaidState raid)
+        public static Vector3 Move(Zone zone, Vector3 from, Vector3 delta, RaidState raid, WorldState world = null)
         {
             if (delta.x == 0 && delta.z == 0) return from;
             // Sweep in steps narrower than the actor, including long frames on slow hosts.
@@ -72,9 +74,9 @@ namespace DungeonsNShops
             for (int i = 0; i < steps; i++)
             {
                 Vector3 x = from + Vector3.right * (delta.x / steps);
-                if (Clear(zone, x, raid)) from = x;
+                if (Clear(zone, x, raid, world)) from = x;
                 Vector3 z = from + Vector3.forward * (delta.z / steps);
-                if (Clear(zone, z, raid)) from = z;
+                if (Clear(zone, z, raid, world)) from = z;
             }
             return from;
         }
@@ -88,7 +90,7 @@ namespace DungeonsNShops
             return true;
         }
 
-        private static bool Clear(Zone zone, Vector3 point, RaidState raid)
+        private static bool Clear(Zone zone, Vector3 point, RaidState raid, WorldState world = null)
         {
             if (zone == Zone.Raid && raid != null && raid.seed != 0)
                 return !raid.Sealed(point) && raid.Plan.Clear(point, raid.bossUnlocked);
@@ -98,6 +100,9 @@ namespace DungeonsNShops
             float max = zone == Zone.Shop ? 9.55f : raid?.bossUnlocked == true ? 79.5f : 57.5f;
             if (Mathf.Abs(point.x) > width || point.z < min || point.z > max)
                 return false;
+
+            if (zone == Zone.Shop && world != null)
+                return ShopLayout.Clear(world.furniture, point, .25f);
 
             foreach (Rect box in zone == Zone.Shop ? ShopObstacles : RaidObstacles)
                 if (point.x > box.xMin - 0.25f && point.x < box.xMax + 0.25f &&

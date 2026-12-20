@@ -64,6 +64,9 @@ namespace DungeonsNShops
                 state.market == null || state.players == null || state.warehouse == null)
                 return null;
             state.benchBottles ??= new();
+            if (state.version < 8 || state.furniture == null || state.furniture.Count == 0)
+                state.furniture = ShopLayout.Defaults();
+            if (state.version == 7) state.version = WorldState.CurrentVersion;
             if (state.version == WorldState.CurrentVersion)
                 return state.market.Length == Catalog.Count ? state : null;
             if (state.version is 5 or 6 && state.market.Length == (state.version == 5 ? 14 : 15))

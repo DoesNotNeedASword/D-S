@@ -13,7 +13,7 @@ namespace DungeonsNShops
         public Action<int> Coat { get; set; }
         public void OnPointerClick(PointerEventData eventData)
         {
-            if (eventData.button == PointerEventData.InputButton.Right && PotionEffects.IsBottle(Item)) Coat(Index);
+            if (eventData.button == PointerEventData.InputButton.Right && PotionEffects.IsBottle(Item)) Coat?.Invoke(Index);
         }
         public Action EndDrag { get; set; }
         public Action<int, int> Drop { get; set; }

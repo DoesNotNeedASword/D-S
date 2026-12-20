@@ -35,6 +35,7 @@ namespace DungeonsNShops
 
             foreach (PlayerState player in State.players)
             {
+                player.movingFurniture = 0;
                 player.online = false;
                 player.ready = false;
             }
@@ -78,6 +79,7 @@ namespace DungeonsNShops
             if (player == null)
                 return;
 
+            player.movingFurniture = 0;
             player.online = false;
             player.ready = false;
             if (State.craft?.owner == id)
@@ -112,10 +114,13 @@ namespace DungeonsNShops
 
             player.lastOperation = action.operation;
             Dirty = true;
-            bool handsBusy = player.HoldingCrate && action.kind is not (ActionKind.PlaceCrate or ActionKind.DropCrate
+            bool adjusting = action.kind is ActionKind.PlaceFurniture or ActionKind.RotateFurniture or ActionKind.CancelFurniture;
+            bool handsBusy = (player.movingFurniture != 0 && !adjusting) || player.HoldingCrate && action.kind is not (ActionKind.PlaceCrate or ActionKind.DropCrate
                 or ActionKind.DiscardCrate or ActionKind.Stock or ActionKind.TakeCrate);
             string error = handsBusy ? "error.handsBusy" : action.kind switch
             {
+                ActionKind.LiftFurniture or ActionKind.RotateFurniture or ActionKind.PlaceFurniture or
+                    ActionKind.CancelFurniture or ActionKind.TransferChest or ActionKind.BuyFurniture => Furnish(player, control.input, action),
                 ActionKind.Select or ActionKind.Offhand or ActionKind.Use or ActionKind.CoatWeapon or ActionKind.MoveInventory => Equipment(player, action),
                 ActionKind.OpenBossGate or ActionKind.Enter or ActionKind.Exit or ActionKind.Strike or ActionKind.Loot => Expedition(player, control, action),
                 ActionKind.TakeBrew => TakeBrew(player, control, action.value),
@@ -136,7 +141,7 @@ namespace DungeonsNShops
 
             if (Application.isPlaying && (State.dropped.Count > 0 || cratePhysics != null))
             {
-                cratePhysics ??= new CratePhysics();
+                cratePhysics ??= new CratePhysics(State);
                 Dirty |= cratePhysics.Tick(State.dropped, delta);
             }
             TickCustomer(delta);
@@ -185,7 +190,7 @@ namespace DungeonsNShops
 
             float speed = player.crouched ? 1.65f : control.blocking ? 2.3f : sprint ? 6.3f : 4.1f;
             Vector3 direction = Quaternion.Euler(0, player.yaw, 0) * new Vector3(axes.x, 0, axes.y);
-            Vector3 pos = Map.Move(player.zone, player.position, direction * (speed * delta), State.raid);
+            Vector3 pos = Map.Move(player.zone, player.position, direction * (speed * delta), State.raid, State);
             control.verticalSpeed -= 15 * delta;
             pos.y = Mathf.Max(0, pos.y + control.verticalSpeed * delta);
             if (pos.y == 0) control.verticalSpeed = 0;
@@ -202,10 +207,10 @@ namespace DungeonsNShops
             control.regenDelay = 0.65f;
         }
 
-        private static bool At(PlayerState player, Site site)
+        private bool At(PlayerState player, Site site)
         {
             Zone zone = site == Site.Exit ? Zone.Raid : Zone.Shop;
-            return player.zone == zone && Map.Distance(player.position, Map.SitePosition(site)) <= 3.1f;
+            return player.zone == zone && ShopLayout.Near(State, player.position, site);
         }
 
         private string Schedule(PlayerState player, ActionKind kind)

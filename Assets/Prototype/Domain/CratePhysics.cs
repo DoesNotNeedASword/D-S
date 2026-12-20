@@ -13,7 +13,7 @@ namespace DungeonsNShops
         private readonly Dictionary<int, Rigidbody> bodies = new();
         private readonly List<int> removed = new();
 
-        public CratePhysics()
+        public CratePhysics(WorldState state)
         {
             scene = SceneManager.CreateScene("Shop cargo " + Guid.NewGuid().ToString("N"),
                 new CreateSceneParameters(LocalPhysicsMode.Physics3D));
@@ -24,17 +24,11 @@ namespace DungeonsNShops
                 Box("Side wall", Vector3.right * (side * 10), new Vector3(0.4f, 12, 20));
                 Box("End wall", Vector3.forward * (side * 10), new Vector3(20, 12, 0.4f));
             }
-            foreach (Rect rect in Map.ShopObstacles)
+            foreach (var piece in state.furniture)
             {
-                float height = rect.height > 2 ? 1.6f : 0.96f;
-                Box("Furniture", new Vector3(rect.center.x, height / 2, rect.center.y),
-                    new Vector3(rect.width, height, rect.height));
+                Bounds bounds = piece.Bounds;
+                Box(piece.kind.ToString(), bounds.center, bounds.size);
             }
-            for (int side = 0; side < 2; side++)
-                foreach (float height in new[] { 0.925f, 1.47f })
-                    Box("Rack", ShopTargets.RackPosition(side, height), new Vector3(0.65f, 0.065f, 6.1f));
-            Bounds bin = ShopTargets.Station(Site.Bin);
-            Box("Bin", bin.center, bin.size);
         }
 
         private GameObject Box(string name, Vector3 position, Vector3 size)

@@ -36,23 +36,28 @@ namespace DungeonsNShops
             return new RectInt(cell % Columns, cell / Columns, size.x, size.y);
         }
 
-        public static InventoryStack At(PlayerState player, int cell)
+        public static InventoryStack At(PlayerState player, int cell) => At(player.inventory, cell);
+
+        public static InventoryStack At(List<InventoryStack> grid, int cell)
         {
             if (cell < 0) return null;
-            if (cell >= BackpackSize) return player.inventory.Find(s => s.cell == cell);
+            if (cell >= BackpackSize) return grid.Find(s => s.cell == cell);
             var point = new Vector2Int(cell % Columns, cell / Columns);
-            return player.inventory.Find(s => s.cell >= 0 && s.cell < BackpackSize && Footprint(s.item, s.cell).Contains(point));
+            return grid.Find(s => s.cell >= 0 && s.cell < BackpackSize && Footprint(s.item, s.cell).Contains(point));
         }
 
         public static bool TwoHands(PlayerState player) =>
             player.Quick(0) is { } weapon && Catalog.Get(weapon.item).TwoHanded;
 
-        private static bool Fits(PlayerState player, int item, int cell, InventoryStack moving = null)
+        private static bool Fits(PlayerState player, int item, int cell, InventoryStack moving = null) =>
+            Fits(player.inventory, item, cell, moving);
+
+        public static bool Fits(List<InventoryStack> grid, int item, int cell, InventoryStack moving)
         {
             if (cell < 0 || cell >= BackpackSize) return false;
             RectInt area = Footprint(item, cell);
             if (area.xMax > Columns || area.yMax > Rows) return false;
-            foreach (var other in player.inventory)
+            foreach (var other in grid)
                 if (other != moving && other.cell >= 0 && other.cell < BackpackSize && area.Overlaps(Footprint(other.item, other.cell)))
                     return false;
             return true;

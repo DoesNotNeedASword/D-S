@@ -9,7 +9,7 @@ namespace DungeonsNShops
     public enum DayPhase { Preparation, Trading, Night }
     public enum NightChoice { Free, Working, Raiding, Sleeping }
     public enum Zone { Shop, Raid }
-    public enum Site { None, Shelf, Warehouse, Register, Supplier, Bank, Bench, Gate, Bed, Exit, Decor, Sign, Bin }
+    public enum Site { None, Shelf, Warehouse, Register, Supplier, Bank, Bench, Gate, Bed, Exit, Decor, Sign, Bin, Chest, Carpenter, Cabinet, Table }
     public enum CustomerPhase { Walking, Choosing, Checkout, Leaving, Carrying }
     public enum CraftStep { Mortar, Cauldron, Stir, Ingredients, Grind }
     public enum ReagentStage { Tray, Mortar, Ground, Pot }
@@ -18,7 +18,8 @@ namespace DungeonsNShops
     {
         Stock, TakeCrate, Retrieve, Price, Open, Sell, Close, Order, Loan, Repay,
         BeginCraft, CraftZone, Stir, FinishCraft, CancelCraft, Enter, Exit, Sleep, Ready, Select,
-        Offhand, Use, Strike, Loot, Decor, CarryCrate, PlaceCrate, SelectCrate, MoveInventory, GrindIngredient, AddIngredient, ExpandBelt, DropCrate, DiscardCrate, CoatWeapon, PackStock, TakeBrew, OpenBossGate
+        Offhand, Use, Strike, Loot, Decor, CarryCrate, PlaceCrate, SelectCrate, MoveInventory, GrindIngredient, AddIngredient, ExpandBelt, DropCrate, DiscardCrate, CoatWeapon, PackStock, TakeBrew, OpenBossGate,
+        LiftFurniture, BuyFurniture, RotateFurniture, PlaceFurniture, CancelFurniture, TransferChest
     }
 
     public readonly struct ItemDefinition
@@ -98,6 +99,7 @@ namespace DungeonsNShops
         public long lastOperation;
         public string notice;
         public int noticeVersion;
+        public int movingFurniture, furnitureTurns;
 
         public bool HoldingCrate => carriedCrate?.id > 0;
         public InventoryStack Quick(int index) => inventory.Find(s => s.cell == InventoryLayout.HotbarStart + index);
@@ -107,11 +109,11 @@ namespace DungeonsNShops
             foreach (var stack in inventory) if (stack.item == item) count += stack.count;
             return count;
         }
-        public int Main => HoldingCrate ? -1 : Quick(selected)?.item ?? -1;
+        public int Main => HoldingCrate || movingFurniture != 0 ? -1 : Quick(selected)?.item ?? -1;
         public InventoryStack Weapon => selected == 1 && Quick(1) is { } secondary && Catalog.Get(secondary.item).Damage > 0
             ? secondary : Quick(0);
         public int Offhand => Quick(1)?.item ?? -1;
-        public bool HasShield => !HoldingCrate && Offhand == (int)Item.Shield;
+        public bool HasShield => !HoldingCrate && movingFurniture == 0 && Offhand == (int)Item.Shield;
         public bool HasCoat => inventory.Exists(s => s.cell == InventoryLayout.ArmorStart + (int)ArmorSlot.Torso);
         public float EyeHeight => crouched ? 1.05f : 1.62f;
     }
@@ -230,13 +232,15 @@ namespace DungeonsNShops
     [Serializable]
     public sealed partial class WorldState
     {
-        public const int CurrentVersion = 7;
+        public const int CurrentVersion = 8;
         public int version = CurrentVersion;
         public int day = 1, money = 120, debt = 50, arrears, lastTax, lastPayment, nextId = 1;
         public DayPhase phase;
         public bool decorated, bossDefeated;
         public int[] market = new int[Catalog.Count];
         public ShopShelf shelf = new();
+        public List<Furnishing> furniture = ShopLayout.Defaults();
+        public int layoutRevision;
         public List<Crate> dropped = new();
         public System.Collections.Generic.List<Crate> warehouse = new();
         public System.Collections.Generic.List<PendingDelivery> deliveries = new();
