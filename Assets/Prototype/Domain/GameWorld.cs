@@ -117,7 +117,7 @@ namespace DungeonsNShops
             string error = handsBusy ? "error.handsBusy" : action.kind switch
             {
                 ActionKind.Select or ActionKind.Offhand or ActionKind.Use or ActionKind.CoatWeapon or ActionKind.MoveInventory => Equipment(player, action),
-                ActionKind.Enter or ActionKind.Exit or ActionKind.Strike or ActionKind.Loot => Expedition(player, control, action),
+                ActionKind.OpenBossGate or ActionKind.Enter or ActionKind.Exit or ActionKind.Strike or ActionKind.Loot => Expedition(player, control, action),
                 ActionKind.TakeBrew => TakeBrew(player, control, action.value),
                 ActionKind.BeginCraft or ActionKind.CraftZone or ActionKind.GrindIngredient or ActionKind.AddIngredient or
                     ActionKind.Stir or ActionKind.FinishCraft or ActionKind.CancelCraft => Craft(player, action),
@@ -191,6 +191,7 @@ namespace DungeonsNShops
             if (pos.y == 0) control.verticalSpeed = 0;
             if (pos != player.position || player.zone == Zone.Raid) Dirty = true;
             player.position = pos;
+            if (player.zone == Zone.Raid) State.raid?.EnterWing(pos);
             if (control.regenDelay <= 0)
                 player.sp = Mathf.Min(100, player.sp + 24 * delta);
         }

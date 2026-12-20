@@ -4,10 +4,30 @@ using UnityEngine;
 
 namespace DungeonsNShops
 {
+    public enum RaidWing { Unchosen, Settlement, Wilds }
+
     public sealed partial class RaidState
     {
         // Zero is reserved for a raid already in progress in a pre-fork save.
         public int seed;
+        public RaidWing wing;
+        public bool NearGate(Vector3 p) => !bossUnlocked && Mathf.Abs(p.z - Map.BossGate.z) < 3 &&
+            Mathf.Abs(p.x) < (seed == 0 ? 6 : 3);
+
+        // Lock both ends. The upper hall remains accessible from either chosen route.
+        internal bool Sealed(Vector3 point)
+        {
+            if (seed == 0 || wing == RaidWing.Unchosen || point.z <= 13.75f || point.z >= 53) return false;
+            float side = wing == RaidWing.Settlement ? point.x : -point.x;
+            return side > (point.z < 45.25f ? 0 : 3.75f);
+        }
+
+        internal void EnterWing(Vector3 point)
+        {
+            if (seed == 0 || wing != RaidWing.Unchosen || point.z <= 13.75f || point.z >= 45) return;
+            wing = point.x < 0 ? RaidWing.Settlement : RaidWing.Wilds;
+        }
+
         [NonSerialized] private DungeonPlan plan;
 
         internal DungeonPlan Plan => plan ??= new DungeonPlan(seed);

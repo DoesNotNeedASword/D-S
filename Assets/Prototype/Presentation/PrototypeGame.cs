@@ -196,6 +196,7 @@ namespace DungeonsNShops
         {
             if (player.zone == Zone.Raid)
             {
+                if (world.raid.NearGate(player.position)) { Command(ActionKind.OpenBossGate); return; }
                 int loot = GameWorld.NearbyLoot(player, world.raid);
                 if (loot != -2) Command(ActionKind.Loot, loot);
                 else if (Map.NearestSite(player) == Site.Exit) Command(ActionKind.Exit);

@@ -91,6 +91,10 @@ namespace DungeonsNShops
             if (player.zone != Zone.Raid || State.raid == null) return "error.reach";
             switch (action.kind)
             {
+                case ActionKind.OpenBossGate:
+                    if (!State.raid.NearGate(player.position)) return "error.reach";
+                    State.raid.bossUnlocked = true;
+                    return null;
                 case ActionKind.Exit:
                     if (!At(player, Site.Exit)) return "error.reach";
                     ReturnToShop(player, true);
@@ -113,8 +117,7 @@ namespace DungeonsNShops
             var raid = new RaidState
             {
                 id = State.nextId++,
-                seed = UnityEngine.Random.Range(1, int.MaxValue),
-                gatherRemaining = balance.gatherSeconds
+                seed = UnityEngine.Random.Range(1, int.MaxValue)
             };
             raid.enemies = raid.Plan.Spawn();
             return raid;
@@ -142,7 +145,7 @@ namespace DungeonsNShops
             float distance = 2.85f;
             foreach (Enemy enemy in raid.enemies)
             {
-                if (enemy.phase == EnemyPhase.Defeated || (enemy.kind == RaidSpecies.Guardian && !raid.bossUnlocked)) continue;
+                if (raid.Sealed(enemy.position) || enemy.phase == EnemyPhase.Defeated || (enemy.kind == RaidSpecies.Guardian && !raid.bossUnlocked)) continue;
                 Vector3 offset = enemy.position + Vector3.up - origin;
                 if (offset.magnitude >= distance || Vector3.Dot(aim, offset.normalized) < 0.73f ||
                     !Map.Visible(player.position, enemy.position, raid)) continue;
@@ -227,16 +230,9 @@ namespace DungeonsNShops
             RaidState raid = State.raid;
             if (raid == null || !State.players.Any(p => p.online && p.zone == Zone.Raid)) return;
 
-            if (!raid.bossUnlocked && System.Array.TrueForAll(raid.enemies, e => e.kind == RaidSpecies.Guardian || e.phase == EnemyPhase.Defeated))
-            {
-                raid.gatherRemaining = Mathf.Max(0, raid.gatherRemaining - delta);
-                if (raid.gatherRemaining <= 0 || (raid.veinsTaken & raid.Plan.ResourceMask) == raid.Plan.ResourceMask)
-                    raid.bossUnlocked = true;
-            }
-
             foreach (Enemy enemy in raid.enemies)
             {
-                if (enemy.phase == EnemyPhase.Defeated || (enemy.kind == RaidSpecies.Guardian && !raid.bossUnlocked)) continue;
+                if (raid.Sealed(enemy.position) || enemy.phase == EnemyPhase.Defeated || (enemy.kind == RaidSpecies.Guardian && !raid.bossUnlocked)) continue;
                 TickEnemy(raid, enemy, delta);
             }
         }

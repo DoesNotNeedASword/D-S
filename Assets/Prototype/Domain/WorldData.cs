@@ -18,7 +18,7 @@ namespace DungeonsNShops
     {
         Stock, TakeCrate, Retrieve, Price, Open, Sell, Close, Order, Loan, Repay,
         BeginCraft, CraftZone, Stir, FinishCraft, CancelCraft, Enter, Exit, Sleep, Ready, Select,
-        Offhand, Use, Strike, Loot, Decor, CarryCrate, PlaceCrate, SelectCrate, MoveInventory, GrindIngredient, AddIngredient, ExpandBelt, DropCrate, DiscardCrate, CoatWeapon, PackStock, TakeBrew
+        Offhand, Use, Strike, Loot, Decor, CarryCrate, PlaceCrate, SelectCrate, MoveInventory, GrindIngredient, AddIngredient, ExpandBelt, DropCrate, DiscardCrate, CoatWeapon, PackStock, TakeBrew, OpenBossGate
     }
 
     public readonly struct ItemDefinition
@@ -72,7 +72,6 @@ namespace DungeonsNShops
         [Range(1, 100)] public int sleepEnergy = 60;
         [Min(1)] public float customerInterval = 9;
         [Min(1)] public float stirSeconds = 2;
-        [Min(0)] public float gatherSeconds = 120;
     }
 
     [Serializable]
@@ -225,7 +224,6 @@ namespace DungeonsNShops
         public Enemy[] enemies;
         public bool cacheTaken, bossUnlocked;
         public int veinsTaken;
-        public float gatherRemaining;
         public System.Collections.Generic.List<Vector3> traps = new();
     }
 

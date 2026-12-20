@@ -7,6 +7,7 @@ namespace DungeonsNShops
         private Transform dungeon;
         private DungeonPlan renderedPlan;
         private GameObject gate, cache;
+        private readonly GameObject[] seals = new GameObject[4];
         private GameObject[] enemies, loot, sources;
 
         private void BuildRaid()
@@ -59,6 +60,16 @@ namespace DungeonsNShops
                 foreach (Rect wall in plan.Walls()) Wall(wall);
                 Portal(-6, 14, new Color(.56f, .22f, .12f));
                 Portal(6, 14, new Color(.1f, .42f, .32f));
+                for (int i = 0; i < seals.Length; i++)
+                {
+                    int side = i % 2 == 0 ? -1 : 1;
+                    bool back = i >= 2;
+                    var seal = Box(dungeon, "Sealed route", new Vector3(side * (back ? 4 : 6), 2, back ? 49 : 14),
+                        new Vector3(back ? 8 : 4, 4, .4f), Threat);
+                    if (back) seal.transform.localRotation = Quaternion.Euler(0, 90, 0);
+                    DressGate(seal.transform);
+                    seals[i] = seal;
+                }
                 foreach (var building in plan.Buildings)
                     Landmark(building.Model, building.Position);
             }
@@ -150,6 +161,9 @@ namespace DungeonsNShops
         private void RenderRaid(RaidState state, float delta)
         {
             if (renderedPlan != state.Plan) BuildDungeon(state);
+            if (state.seed != 0)
+                for (int i = 0; i < seals.Length; i++)
+                    seals[i].SetActive(state.wing == (i % 2 == 0 ? RaidWing.Wilds : RaidWing.Settlement));
             gate.SetActive(!state.bossUnlocked);
             cache.SetActive(!state.cacheTaken);
             for (int i = 0; i < sources.Length; i++) sources[i].SetActive((state.veinsTaken & (1 << i)) == 0);
@@ -164,7 +178,7 @@ namespace DungeonsNShops
                 Enemy enemy = state.enemies[i];
                 bool defeated = enemy.phase == EnemyPhase.Defeated;
                 GameObject actor = enemies[i];
-                actor.SetActive(!defeated && (enemy.kind != RaidSpecies.Guardian || state.bossUnlocked));
+                actor.SetActive(!state.Sealed(enemy.position) && !defeated && (enemy.kind != RaidSpecies.Guardian || state.bossUnlocked));
                 loot[i].SetActive(defeated && !enemy.looted);
                 if (loot[i].activeSelf) loot[i].transform.position = enemy.position;
                 if (!actor.activeSelf) continue;

@@ -91,7 +91,7 @@ namespace DungeonsNShops
         private static bool Clear(Zone zone, Vector3 point, RaidState raid)
         {
             if (zone == Zone.Raid && raid != null && raid.seed != 0)
-                return raid.Plan.Clear(point, raid.bossUnlocked);
+                return !raid.Sealed(point) && raid.Plan.Clear(point, raid.bossUnlocked);
 
             float width = zone == Zone.Shop ? 9.55f : 5.6f;
             float min = zone == Zone.Shop ? -9.55f : -0.7f;

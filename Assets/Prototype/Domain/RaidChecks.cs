@@ -90,6 +90,22 @@ namespace DungeonsNShops
             var raid = world.State.raid;
             Check(raid.seed != 0 && Map.Move(Zone.Raid, Map.RaidSpawn, Vector3.forward * 40, raid).z < 14,
                 "no movement through central wall");
+            Act(ActionKind.OpenBossGate);
+            Check(!raid.bossUnlocked, "no remote opening");
+            player.position = new Vector3(-6,0,13.9f);
+            world.ReceiveMove(player.id, new MoveInput { axes = Vector2.up });
+            world.Tick(.1f);
+            world.ReceiveMove(player.id, new MoveInput());
+            Check(raid.wing == RaidWing.Settlement && raid.Sealed(new Vector3(6,0,15))
+                && raid.Sealed(new Vector3(6,0,47)), "party locks the other wing from both sides");
+            player.position = Map.RaidSpawn;
+            Act(ActionKind.Exit);
+            player.position = Map.SitePosition(Site.Gate);
+            Act(ActionKind.Enter);
+            Check(world.State.raid.wing == RaidWing.Settlement, "choice survives extraction");
+            player.position = Map.BossGate - Vector3.forward;
+            Act(ActionKind.OpenBossGate);
+            Check(raid.bossUnlocked && raid.veinsTaken == 0 && raid.enemies.All(e => e.hp > 0), "gate before fighting or gathering");
             var hut = raid.Plan.Buildings[0].Position;
             var rear = hut + Vector3.forward * 2;
             var front = hut - Vector3.forward * 2;
@@ -108,10 +124,24 @@ namespace DungeonsNShops
             Act(ActionKind.Loot, chest);
             Check(player.Count((int)Item.Dagger) == 1, "chest grants once");
             var snapshot = JsonUtility.FromJson<RaidState>(JsonUtility.ToJson(raid));
-            Check(snapshot.seed == raid.seed && snapshot.veinsTaken == 1 &&
+            Check(snapshot.wing == RaidWing.Settlement && snapshot.seed == raid.seed && snapshot.veinsTaken == 1 &&
                 snapshot.Plan.Pickups[0].Position == player.position, "restored layout");
             snapshot.ReusePlan(raid);
             Check(ReferenceEquals(raid.Plan, snapshot.Plan), "same raid reuses layout");
+            player.position = raid.Plan.Pickups[2].Position;
+            Act(ActionKind.Loot, chest + 2);
+            Check(raid.veinsTaken == 1, "sealed branch cannot be looted");
+            player.position = Map.RaidSpawn;
+            Act(ActionKind.Exit);
+            Act(ActionKind.Ready);
+            Check(world.State.raid == null, "dawn resets the choice");
+            world.State.phase = DayPhase.Night;
+            player.position = Map.SitePosition(Site.Gate);
+            Act(ActionKind.Enter);
+            raid = world.State.raid;
+            player.position = new Vector3(6, 0, 15);
+            world.Tick(.05f);
+            Check(raid.wing == RaidWing.Wilds && raid.Sealed(raid.Plan.Pickups[0].Position), "choose wilds next day");
             for (int i = 0; i < raid.Plan.Pickups.Count; i++)
             {
                 var node = raid.Plan.Pickups[i];
@@ -136,7 +166,9 @@ namespace DungeonsNShops
             Check(!raid.bossUnlocked && player.hp == 88, "wild defenders and wolf attack");
             wolf.phase = EnemyPhase.Defeated;
             world.Tick(.05f);
-            Check(raid.bossUnlocked, "all resources unlock gate, unopened chest optional");
+            Check(!raid.bossUnlocked, "gate waits for interaction");
+            player.position = Map.BossGate - Vector3.forward;
+            Act(ActionKind.OpenBossGate);
             player.fireWard = 10;
             Hit(raid.enemies[^1]);
             Check(player.hp == 89, "fire resistance");

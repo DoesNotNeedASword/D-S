@@ -14,11 +14,14 @@ namespace DungeonsNShops
         {
             if (tick == 0)
             {
-                var raid = state.raid = new RaidState { id = 1, seed = 41903, gatherRemaining = 120 };
+                var raid = state.raid = new RaidState { id = 1, seed = 41903 };
                 raid.enemies = raid.Plan.Spawn();
                 player.zone = Zone.Raid;
                 camera.fieldOfView = 68;
                 Shot("Fork", Map.RaidSpawn, 3);
+                raid.wing = RaidWing.Settlement;
+                Shot("Locked", Map.RaidSpawn, 3);
+                raid.wing = RaidWing.Unchosen;
                 Shot("Exit", Map.RaidSpawn + Vector3.forward * 3, 5, 180);
                 Vector3 camp = raid.enemies[1].position - Vector3.forward * 3;
                 Shot("Settlement", camp + new Vector3(0, .4f, -5.85f), 10);

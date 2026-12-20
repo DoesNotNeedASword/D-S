@@ -226,16 +226,6 @@
       "en": "F · ready for dawn"
     },
     {
-      "key": "hud.gather",
-      "ru": "Соберите руду и травы или ждите открытия ворот · {0} с",
-      "en": "Gather ore and herbs or wait for the gate · {0} s"
-    },
-    {
-      "key": "hud.clear",
-      "ru": "Зачистите обе ветки, чтобы открыть проход к стражу",
-      "en": "Clear both paths to open the guardian gate"
-    },
-    {
       "key": "hud.boss",
       "ru": "Огненный страж · плащ у входа в зал сбора, щит и ловушки снижают риск",
       "en": "Fire guardian · coat in the gathering room, shield and traps reduce risk"
@@ -1021,11 +1011,6 @@
       "en": "Pick up bottle"
     },
     {
-      "key": "hud.fork",
-      "ru": "← Поселение гоблинов · Волчьи угодья →",
-      "en": "← Goblin settlement · Wolf territory →"
-    },
-    {
       "key": "effect.fireResist",
       "ru": "Защита от огня {0} с",
       "en": "Fire resistance {0} s"
@@ -1049,6 +1034,31 @@
       "key": "item.18",
       "ru": "Волчий клык",
       "en": "Wolf fang"
+    },
+    {
+      "key": "hud.fork",
+      "ru": "← Гоблины · Выберите один путь на день · Волки →",
+      "en": "← Goblins · Choose one route for today · Wolves →"
+    },
+    {
+      "key": "hud.route.Settlement",
+      "ru": "← Сегодня доступно поселение гоблинов",
+      "en": "← Goblin settlement open today"
+    },
+    {
+      "key": "hud.route.Wilds",
+      "ru": "Сегодня доступны волчьи угодья →",
+      "en": "Wolf territory open today →"
+    },
+    {
+      "key": "hud.openBoss",
+      "ru": "Открыть ворота стража",
+      "en": "Open guardian gate"
+    },
+    {
+      "key": "hud.manualGate",
+      "ru": "Ворота можно открыть в любой момент",
+      "en": "You can open the gate at any time"
     }
   ]
 }

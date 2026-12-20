@@ -181,7 +181,8 @@ namespace DungeonsNShops
                 {
                     if (inRaid)
                     {
-                        if (GameWorld.NearbyLoot(player, world.raid) != -2) target = T("hud.loot");
+                        if (world.raid.NearGate(player.position)) target = T("hud.openBoss");
+                        else if (GameWorld.NearbyLoot(player, world.raid) != -2) target = T("hud.loot");
                         else if (Map.NearestSite(player) == Site.Exit) target = T("site.Exit");
                         if (target.Length > 0) target = T("hud.interact", bindings.Display(Bind.Interact), target);
                     }
@@ -208,10 +209,9 @@ namespace DungeonsNShops
                 if (raid.enemies.Any(e => e.phase == EnemyPhase.Windup && e.target == player.id))
                     raidHint.text = T("hud.threat");
                 else if (player.position.z < 12 && raid.seed != 0)
-                    raidHint.text = T("hud.fork");
+                    raidHint.text = T(raid.wing == RaidWing.Unchosen ? "hud.fork" : "hud.route." + raid.wing);
                 else if (player.position.z >= 45 && !raid.bossUnlocked)
-                    raidHint.text = raid.enemies.Take(raid.enemies.Length - 1).All(e => e.phase == EnemyPhase.Defeated)
-                        ? T("hud.gather", Mathf.CeilToInt(raid.gatherRemaining)) : T("hud.clear");
+                    raidHint.text = T("hud.manualGate");
                 else if (player.position.z >= 48 && raid.enemies[^1].phase != EnemyPhase.Defeated)
                     raidHint.text = T("hud.boss");
                 else if (player.crouched)
