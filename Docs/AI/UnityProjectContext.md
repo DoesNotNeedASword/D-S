@@ -11,7 +11,7 @@ Baseline inspected on 2026-11-04. The initial workspace had no Git metadata. Dev
 ## Item Workshop, 2026-12-21
 
 - [Workshop guide, file map and checks](../Items/README.md). Use **Tools → Items → Item Workshop** and **Tools → Items → Validate Workshop**. Core and Xlsx have no engine references. Runtime asset providers live in Game.Items.Unity. Only Game.Items.Editor depends on UnityEditor.
-- The workshop uses string IDs and schema version 1. The prototype's numeric catalog and version 11 world saves remain unchanged.
+- The workshop uses schema version 1. The game loads 25 built-in definitions and workshop extensions from Assets/Resources/GameItems. World saves v12 resolve saved item IDs against the session index. Peers compare catalog signatures. Use Tools → Prototype → Validate rules, TCP and Play Mode to test the full trade and loot cycle.
 
 ## Prototype update, 2026-12-20
 
