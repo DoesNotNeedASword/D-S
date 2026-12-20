@@ -34,6 +34,26 @@
 - В `Assets/GameItems` четыре сборки. Core и Xlsx работают без движка, Unity содержит рантайм-реестр, Editor отвечает за окно и AssetDatabase. Не переноси редакторские зависимости в игровой код.
 - Выноси видимый текст в [локализацию](Localization.md) RU/EN. Используй читаемые ключи вида `item.helm.iron`. При изменении штатных определений синхронизируй [JSON](Items/catalog.json) и [XLSX](Items/catalog.xlsx).
 
+## Референсы, модели и инструменты
+
+Локальные пути на ПК пользователя. Эти папки находятся вне Git. На другой машине сначала проверь их наличие.
+
+| Что искать | Где |
+| --- | --- |
+| Референсы пользователя | `A:\Downloads\chat`. Здесь есть и нумерованные изображения снаряжения гоблинов, и PNG с именами UUID. Просмотри изображения перед выбором. |
+| Оригиналы моделей и анимаций | `C:\Users\legen\Documents\Codex\2026-12-15\lkz\outputs`. Внутри есть `CharacterKit`, `GoblinKit`, `Wolf`, `Sword`, `SwordAuto`, `Dagger` и другие заготовки. Сначала проверь готовые работы пользователя. |
+| Генерация и риг | Внутри `outputs\UnitPipeline` начни с `AGENT_RU.md`, для предметов см. `PROPS_RU.md`, для четвероногих — `QUADRUPED_RU.md`. Точка запуска — `Run.ps1`. В `tools` находятся обновлённые `pipeline.py`, `props.py`, `weapon.py`, `rig.py`, `quadruped.py` и граф `Pixal.API.json`. |
+| ComfyUI и Pixal3D | `F:\Other\ComfyUI_windows_portable`. Запуск через `run_nvidia_gpu.bat`, Python для скриптов — `python_embeded\python.exe`. |
+| Blender и Unity | `A:\Blender\blender.exe` и `F:\Coding\C#\Unity\6000.6.8f1\Editor\Unity.exe`. |
+
+Скрипты проекта запускай из корня репозитория. В ссылках ниже есть команды и примеры параметров.
+
+- [Персонажи и анимации](Characters/README.md) — исходники и скрипты `bake_motion.py`, `bake_vortex.py`, `encode_review.py` в [Tools/Characters](../Tools/Characters). Готовые Human, Goblin и Ember лежат в [CharacterKit](../Assets/CharacterKit/Resources), волк — в [Wolf](../Assets/Prototype/Resources/Wolf).
+- [Предметы и мебель](Props/README.md) — [Tools/Props](../Tools/Props). В `Sheets` лежат листы референсов, в `Source` — исходные модели. `generate.py` вызывает локальный пайплайн, `pack.py` готовит модели в Blender, `archery.py` создаёт лук и стрелу. Игровые модели и карты — в [Atelier](../Assets/Prototype/Resources/Atelier), иконки — в [InventoryArt](../Assets/Prototype/Resources/InventoryArt).
+- [Лагерь, сундуки и трофеи](RaidArt.md) — [Tools/RaidArt](../Tools/RaidArt). Входные изображения в `Reference`, модели в `Source`. Сначала запусти `prepare.py` без `--write` для сравнения. После проверки используй `pack.py` для упаковки.
+
+Новые результаты генерации складывай отдельно в `Logs`. Сверь превью и `batch.json` до замены исходников. Сохраняй ручные правки пользователя и GUID существующих ассетов. После импорта проверь масштаб, материалы и анимации в Unity.
+
 ## Проверка перед сдачей
 
 - Для игровых изменений запусти **Tools → Prototype → Validate rules, TCP and Play Mode**. Для каталога дополнительно запусти **Tools → Items → Validate Workshop**. Точки входа для Unity в пакетном режиме — `DungeonsNShops.PrototypeSmoke.RunPlay` и `Game.Items.Editor.WorkshopChecks.Run`. Тестам мастерской нужна папка `Docs/Items`.
