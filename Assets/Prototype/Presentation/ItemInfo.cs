@@ -33,8 +33,14 @@ namespace DungeonsNShops
                 details += "\n" + T("item.rawGround", Effects(PotionEffects.Ingredient((Item)item, false)),
                     Effects(PotionEffects.Ingredient((Item)item, true)));
             else if (Catalog.Get(item).Damage > 0)
-                details += "\n" + T("item.damage", Catalog.Get(item).Damage) +
+            {
+                var hit = Hit.Weapon((Item)item);
+                details += "\n" + T("combat.damage", T("damage." + hit.Type), hit.Power) +
                     (Catalog.Get(item).TwoHanded ? " · " + T("hud.both") : "");
+                details += "\n" + T("combat.chance", T("status." + hit.Effect), hit.Chance);
+                if (item == (int)Item.Bow) details += "\n" + T("combat.bow");
+            }
+            else if (Catalog.IsBomb(item)) details += "\n" + T("bomb." + (Item)item) + "\n" + T("combat.throw");
             if (!coating.Empty) details += "\n" + T("item.coated", Effects(coating));
             tooltipText.text = details;
             tooltip.sizeDelta = new Vector2(315, Mathf.Max(70, tooltipText.preferredHeight + 18));

@@ -36,6 +36,8 @@ namespace DungeonsNShops
         private readonly Transform rightHand, leftHand;
         private readonly Dictionary<Item, GameObject> handWeapons = new();
         private GameObject heldWeapon;
+        private Transform readyArrow;
+        private CharacterMotion.Bowstring bowstring;
         private float shieldRaise;
         private Vector3 cameraPosition;
         private bool teleport = true;
@@ -57,7 +59,16 @@ namespace DungeonsNShops
             models.Crate(heldCrate.transform);
             rightHand = Group("First person weapon arm", camera.transform);
             leftHand = Group("First person shield arm", camera.transform);
-            models.Part(rightHand, "Leather glove", new Vector3(0, -0.04f, 0), new Vector3(0.16f, 0.18f, 0.19f), MedievalModels.Oak);
+            models.Part(rightHand, "Glove palm", new Vector3(0, -.047f, -.014f),
+                new Vector3(.159f, .115f, .16f), MedievalModels.Oak, PrimitiveType.Sphere);
+            for (int i = 0; i < 4; i++)
+            {
+                var finger = models.Part(rightHand, "Glove grip", new Vector3((1.5f - i) * .034f, .003f, -.038f),
+                    new Vector3(.034f, .062f, .048f), MedievalModels.Wood, PrimitiveType.Capsule);
+                finger.transform.localRotation = Quaternion.Euler(-24, 0, 0);
+            }
+            models.Part(rightHand, "Thumb", new Vector3(.044f, .002f, -.067f),
+                new Vector3(.055f, .056f, .05f), MedievalModels.Oak, PrimitiveType.Capsule, -36);
             Transform shield = Group("Equipped shield", leftHand);
             shield.localScale = Vector3.one * 0.53f;
             shield.localRotation = Quaternion.Euler(-90, 180, 0);
@@ -117,10 +128,11 @@ namespace DungeonsNShops
             else
             {
                 workbench.Hide();
-                Vector3 target = player.position + Vector3.up * player.EyeHeight;
+                float fallen = CharacterMotion.Fall(player.combat);
+                Vector3 target = player.position + Vector3.up * Mathf.Lerp(player.EyeHeight, .39f, fallen);
                 cameraPosition = teleport || lastZone != player.zone || (target - cameraPosition).sqrMagnitude > 16
                     ? target : Vector3.Lerp(cameraPosition, target, 1 - Mathf.Exp(-22 * delta));
-                camera.transform.SetPositionAndRotation(cameraPosition, Quaternion.Euler(aim.y, aim.x, 0));
+                camera.transform.SetPositionAndRotation(cameraPosition, Quaternion.Euler(aim.y - fallen * 12, aim.x, fallen * 34));
                 lastZone = player.zone;
                 teleport = false;
             }
@@ -133,9 +145,10 @@ namespace DungeonsNShops
                 remote.transform.rotation = Quaternion.Euler(0, partner.yaw, 0);
                 rigged[remote].Sample(partner.position, false, 0, 0, delta);
                 equipment.Apply(partner, delta);
+                rigged[remote].Pose(partner.combat, 0);
             }
 
-            RenderHands(player, showHands && !making && inRaid, delta);
+            RenderHands(player, showHands && !making && inRaid && !player.combat.Disabled, delta);
             if (making) return;
             if (inRaid && state.raid?.id > 0) RenderRaid(state.raid, delta);
             if (!inRaid)
@@ -168,6 +181,17 @@ namespace DungeonsNShops
             shieldRaise = Mathf.MoveTowards(shieldRaise, player.guarding ? 1 : 0, delta * 9);
             rightHand.localPosition = new Vector3(0.38f - swing * 0.45f, -0.39f + swing * 0.21f, 0.77f + swing * 0.28f);
             rightHand.localRotation = Quaternion.Euler(14 - swing * 37, 18 - swing * 85, 73 - swing * 105);
+            if (weapon?.item == (int)Item.Bow)
+            {
+                float loading = Mathf.Clamp01(player.reload / .9f);
+                rightHand.localPosition = new Vector3(.31f, -.19f - loading * .1f, .85f - swing * .12f);
+                rightHand.localRotation = Quaternion.Euler(0, -130, 83 - loading * 22);
+                readyArrow.gameObject.SetActive(player.reload < .42f);
+                readyArrow.position = rightHand.position + camera.transform.TransformDirection(
+                    new Vector3(-.029f, .084f, -.105f + loading * .33f));
+                readyArrow.rotation = camera.transform.rotation * Quaternion.Euler(86, -14, 0);
+                bowstring.Follow(readyArrow);
+            }
             leftHand.localPosition = Vector3.Lerp(new Vector3(-0.47f, -0.51f, 0.80f),
                 new Vector3(-0.32f, -0.20f, 0.89f), shieldRaise);
             leftHand.localRotation = Quaternion.Euler(-13 + shieldRaise * 11, -28 + shieldRaise * 25, 15 - shieldRaise * 11);
@@ -180,6 +204,12 @@ namespace DungeonsNShops
             model.localPosition = Vector3.right * (MedievalModels.Grip(item) * scale);
             model.localScale = Vector3.one * scale;
             models.ItemModel(model, item);
+            if (item == Item.Bow)
+            {
+                bowstring = new CharacterMotion.Bowstring(model);
+                readyArrow = models.Prop(model, "Arrow");
+                readyArrow.localScale = Vector3.one * .97f;
+            }
             return model.gameObject;
         }
 
@@ -189,6 +219,7 @@ namespace DungeonsNShops
         public void FixedTick() => workbench.FixedTick();
         public void Dispose()
         {
+            ClearCombatArt();
             workbench.Dispose();
             models.Dispose();
             if (previewPaint != null) UnityEngine.Object.Destroy(previewPaint);
@@ -403,9 +434,10 @@ namespace DungeonsNShops
                 rigged[actor] = CharacterMotion.Spawn(actor.transform, "Human", outfit, 1, 1.24f);
                 return actor;
             }
-            if (creature is 0 or 1)
+            if (creature is RaidSpecies.Hunter or RaidSpecies.Shaman or RaidSpecies.Archer)
             {
                 rigged[actor] = CharacterMotion.Spawn(actor.transform, "Goblin", creature == 1 ? "Shaman" : "Hunter", 1.14f, 1.01f);
+                if (creature == RaidSpecies.Archer) rigged[actor].EquipBow(models);
                 return actor;
             }
             rigged[actor] = creature == 3

@@ -156,6 +156,8 @@ namespace DungeonsNShops
             void Hit(Enemy e)
             {
                 player.position = e.position - Vector3.forward;
+                // Each hit is isolated. A wolf's bleed must not be counted as guardian damage.
+                player.combat.effects.Clear();
                 player.hp = 100;
                 e.target = player.id;
                 e.phase = EnemyPhase.Windup;

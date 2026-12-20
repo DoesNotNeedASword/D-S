@@ -33,9 +33,10 @@ namespace DungeonsNShops
                 Shot("Trophy", hunter.position - Vector3.forward * 1.55f, 42);
                 Debug.Log($"DUNGEON seed={raid.seed}, enemies={raid.enemies.Length}, pickups={raid.Plan.Pickups.Count}");
 
+                // Set the explorer's actual wing before the save migration infers it from the position.
+                player.position = raid.enemies[4].position - Vector3.forward * 4.2f;
                 simulation = new GameWorld(new Balance(), state);
                 simulation.Connect(player.id, true);
-                player.position = raid.enemies[4].position - Vector3.forward * 4.2f;
                 camera.fieldOfView = 49;
                 return false;
             }
@@ -49,7 +50,7 @@ namespace DungeonsNShops
             camera.transform.LookAt(wolf.position + Vector3.up * .6f);
             if (tick == 13)
             {
-                if (wolf.phase != EnemyPhase.Pursuit) throw new System.Exception("Expected pursuit");
+                if (wolf.phase != EnemyPhase.Pursuit) throw new System.Exception($"Expected pursuit, got {wolf.phase} at {wolf.position} vs {player.position} online={player.online}, zone={player.zone}, wing={state.raid.wing}");
                 pawDuringStride = Forepaw(wolf);
                 Save(camera, "WolfRun");
             }

@@ -6,7 +6,7 @@ using UnityEngine.Playables;
 namespace DungeonsNShops
 {
     // The clips sample the authoritative pose. No animation event can execute a command.
-    internal sealed class CharacterMotion : MonoBehaviour
+    internal sealed partial class CharacterMotion : MonoBehaviour
     {
         private EmberEffects fire;
         private PlayableGraph graph;
@@ -36,6 +36,7 @@ namespace DungeonsNShops
             }
             motion.stride = stride;
             motion.Bind(family);
+            motion.CacheBones();
             if (family == "Ember") motion.fire = new EmberEffects(model.transform);
             return motion;
         }
@@ -67,17 +68,19 @@ namespace DungeonsNShops
             return playable;
         }
 
-        public void Sample(Vector3 position, bool moving, float windup, float swing, float dt)
+        public void Sample(Vector3 position, bool moving, float windup, float swing, float dt, bool run = false, bool reverse = false)
         {
             float distance = placed ? Map.Distance(previous, position) : 0;
             if (distance > 1.8f) distance = 0;
             previous = position;
             placed = true;
-            cycle = Mathf.Repeat(cycle + distance / (stride * transform.lossyScale.y), 1);
+            running = Mathf.MoveTowards(running, run ? 1 : 0, dt * 7);
+            float strideLength = stride * transform.lossyScale.y * Mathf.Lerp(1, animal ? 2.45f : 1.7f, running);
+            cycle = Mathf.Repeat(cycle + (reverse ? -distance : distance) / strideLength, 1);
             idleTime = Mathf.Repeat(idleTime + dt, idle.GetAnimationClip().length);
             gait = Mathf.MoveTowards(gait, moving || distance > .001f ? 1 : 0, 9 * dt);
             float action = swing > 0 ? Mathf.Lerp(1, contact, swing / 0.36f) : contact * windup;
-            bool acting = windup > 0 || swing > 0;
+            bool acting = !bow && (windup > 0 || swing > 0);
             attackWeight = Mathf.MoveTowards(attackWeight, acting ? 1 : 0, 10 * dt);
             if (acting) attack.SetTime(action * attack.GetAnimationClip().length);
             walk.SetTime(cycle * walk.GetAnimationClip().length);
@@ -85,7 +88,10 @@ namespace DungeonsNShops
             mixer.SetInputWeight(0, (1 - gait) * (1 - attackWeight));
             mixer.SetInputWeight(1, gait * (1 - attackWeight));
             mixer.SetInputWeight(2, attackWeight);
+            transform.localPosition = Vector3.down;
+            transform.localRotation = Quaternion.identity;
             graph.Evaluate(0);
+            if (running > 0) RunPose();
             fire?.Sample(windup, swing);
         }
 
@@ -93,10 +99,14 @@ namespace DungeonsNShops
         private MaterialPropertyBlock tint;
         private Color last = Color.white;
 
-        public void Signal(float windup, bool stunned)
+        public void Signal(float windup, bool stunned, CombatState state = null)
         {
             if (fire != null) return;
-            Color color = stunned ? new Color(.52f, 1, 1.35f) :
+            Color color = state?.Left(Status.Frozen) > 0 ? new Color(.24f, 1.65f, 3f)
+                : state?.Left(Status.Burning) > 0 ? new Color(2.5f, .68f, .33f)
+                : state?.Left(Status.Poisoned) > 0 ? new Color(.56f, 1.85f, .45f)
+                : state?.Left(Status.Bleeding) > 0 ? new Color(1.52f, .66f, .66f)
+                : stunned ? new Color(.52f, 1, 1.35f) :
                 Color.Lerp(Color.white, new Color(1.7f, 1.2f, .72f), windup);
             if (color == last) return;
             last = color;
@@ -114,7 +124,7 @@ namespace DungeonsNShops
         private void OnDisable()
         {
             placed = false;
-            gait = cycle = attackWeight = 0;
+            running = gait = cycle = attackWeight = 0;
         }
 
         private void OnDestroy()

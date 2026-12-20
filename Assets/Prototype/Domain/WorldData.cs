@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace DungeonsNShops
 {
-    public enum Item { Tonic, Herb, Blade, Shield, Coat, Trap, Greatblade, Ore, Ember, Focus, Boots, Leggings, Helm, Ward, Brew, Dagger, Club, Staff, Fang }
+    public enum Item { Tonic, Herb, Blade, Shield, Coat, Trap, Greatblade, Ore, Ember, Focus, Boots, Leggings, Helm, Ward, Brew, Dagger, Club, Staff, Fang, Bow, ShardBomb, FireBomb, FrostBomb, GasBomb }
     public enum ArmorSlot { Feet, Legs, Torso, Head }
     public enum DayPhase { Preparation, Trading, Night }
     public enum NightChoice { Free, Working, Raiding, Sleeping }
@@ -45,10 +45,12 @@ namespace DungeonsNShops
             new(14), new(6), new(24, 24, shelfSize: 4), new(18, shelfSize: 3), new(25, shelfSize: 3),
             new(12, shelfSize: 2), new(42, 38, true, 6), new(10), new(36), new(24),
             new(16, shelfSize: 2), new(21, shelfSize: 3), new(19, shelfSize: 2), new(26), new(20),
-            new(19, 17, shelfSize: 2), new(16, 21, shelfSize: 3), new(33, 30, true, 5), new(9)
+            new(19, 17, shelfSize: 2), new(16, 21, shelfSize: 3), new(33, 30, true, 5), new(9),
+            new(36, 21, true, 4), new(16), new(22), new(22), new(19)
         };
 
-        public const int Count = (int)Item.Fang + 1;
+        public const int Count = (int)Item.GasBomb + 1;
+        public static bool IsBomb(int item) => item is >= (int)Item.ShardBomb and <= (int)Item.GasBomb;
         public static bool Valid(int item) => item >= 0 && item < Count;
         public static ItemDefinition Get(int item) => Items[item];
         public static bool IsIngredient(int item) => item is (int)Item.Herb or (int)Item.Ore or (int)Item.Ember;
@@ -89,7 +91,8 @@ namespace DungeonsNShops
         public Vector3 position;
         public float yaw, pitch;
         public bool crouched, guarding;
-        public float swing, ward, fireWard;
+        public float swing, ward, fireWard, reload;
+        public CombatState combat = CombatState.Adventurer();
         public int armorPower;
         public int selected;
         public int quickSlots = InventoryLayout.StartingSlots;
@@ -211,6 +214,10 @@ namespace DungeonsNShops
     {
         public Vector3 position;
         public float hp, maxHp, remaining, stun;
+        public CombatState combat;
+        public Vector3 home;
+        public int patrol;
+        public bool running;
         public float yaw, swing, ward;
         public int armorPower;
         public int kind;
@@ -232,7 +239,7 @@ namespace DungeonsNShops
     [Serializable]
     public sealed partial class WorldState
     {
-        public const int CurrentVersion = 9;
+        public const int CurrentVersion = 10;
         public int version = CurrentVersion;
         public int day = 1, money = 120, debt = 50, arrears, lastTax, lastPayment, nextId = 1;
         public DayPhase phase;

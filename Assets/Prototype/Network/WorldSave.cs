@@ -67,7 +67,21 @@ namespace DungeonsNShops
             if (state.version < 8 || state.furniture == null || state.furniture.Count == 0)
                 state.furniture = ShopLayout.Defaults();
             state.crafts = new();
-            if (state.version is 7 or 8) state.version = WorldState.CurrentVersion;
+            if (state.version < 10)
+            {
+                foreach (var player in state.players) player.combat = CombatState.Adventurer();
+                if (state.raid?.id > 0) state.raid.InitializeCombat(true);
+            }
+            if (state.version is >= 7 and <= 9)
+            {
+                if (state.market.Length != 19 && state.market.Length != Catalog.Count) return null;
+                if (state.customer?.pickingKey >= 19 && state.market.Length == 19)
+                    state.customer.pickingKey += Catalog.Count - 19;
+                int previous = state.market.Length;
+                Array.Resize(ref state.market, Catalog.Count);
+                for (int i = previous; i < Catalog.Count; i++) state.market[i] = Catalog.Get(i).BaseValue;
+                state.version = WorldState.CurrentVersion;
+            }
             if (state.version == WorldState.CurrentVersion)
                 return state.market.Length == Catalog.Count ? state : null;
             if (state.version is 5 or 6 && state.market.Length == (state.version == 5 ? 14 : 15))

@@ -583,6 +583,7 @@ namespace DungeonsNShops
         {
             CustomerChecks.Run();
             RaidChecks.Run();
+            CombatChecks.Run();
             FurnitureChecks.Run();
             CheckStore();
             AlchemyOverflow();
@@ -768,6 +769,8 @@ namespace DungeonsNShops
             Do(a, ActionKind.Enter);
             int raidId = state.raid.id;
             var enemy = state.raid.enemies[0];
+            // Keep the three-strike timing test independent of the hunter's random knockdown.
+            a.combat.prevention[(int)Status.Knockdown] = 100;
             a.position = enemy.position + Vector3.forward * 3.5f;
             world.ReceiveMove(a.id, new MoveInput { crouch = true, jump = true });
             Advance(0.05f);
@@ -1061,6 +1064,14 @@ namespace DungeonsNShops
             Check(guest.State.raid.id == raidId && guest.State.raid.enemies[0].looted &&
                 guest.State.raid.seed == host.State.raid.seed && guest.State.raid.Plan.Walls().SequenceEqual(host.State.raid.Plan.Walls()),
                 "same procedural layout and changed raid snapshot");
+
+            visitor.combat.Apply(Status.Bleeding, 100);
+            visitor.inventory.Add(new InventoryStack { item = (int)Item.GasBomb, count = 1, cell = InventoryLayout.HotbarStart + 3 });
+            guest.Move(new MoveInput { pitch = 25 });
+            guest.Command(ActionKind.Select, 3);
+            Until(guest, () => guest.State.raid.hazards.Any(h => h.payload == Item.GasBomb)
+                && guest.LocalPlayer.combat.Left(Status.Bleeding) > 0 && guest.LocalPlayer.Quick(3) == null,
+                "guest grenade, status and consumption replicated");
 
             host.LocalPlayer.position = new Vector3(6, 0, 13.6f);
             host.Move(new MoveInput { axes = Vector2.up });

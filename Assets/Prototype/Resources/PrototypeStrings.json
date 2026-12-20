@@ -957,7 +957,7 @@
     },
     {
       "key": "hud.controls",
-      "ru": "WASD · ЛКМ удар · ПКМ щит · {0} предмет · {1} рюкзак · {2} присесть",
+      "ru": "WASD · ЛКМ атака · ПКМ щит · {0} предмет · {1} рюкзак · {2} присесть",
       "en": "WASD · LMB attack · RMB shield · {0} use · {1} inventory · {2} crouch"
     },
     {
@@ -1189,6 +1189,171 @@
       "key": "hud.manualGate",
       "ru": "Ворота можно открыть в любой момент",
       "en": "You can open the gate at any time"
+    },
+    {
+      "key": "item.19",
+      "ru": "Лук",
+      "en": "Bow"
+    },
+    {
+      "key": "item.20",
+      "ru": "Осколочная",
+      "en": "Frag bomb"
+    },
+    {
+      "key": "item.21",
+      "ru": "Зажигательная",
+      "en": "Fire bomb"
+    },
+    {
+      "key": "item.22",
+      "ru": "Ледяная",
+      "en": "Frost bomb"
+    },
+    {
+      "key": "item.23",
+      "ru": "Газовая",
+      "en": "Gas bomb"
+    },
+    {
+      "key": "damage.Pierce",
+      "ru": "Колющий",
+      "en": "Piercing"
+    },
+    {
+      "key": "damage.Slash",
+      "ru": "Режущий",
+      "en": "Slashing"
+    },
+    {
+      "key": "damage.Blunt",
+      "ru": "Дробящий",
+      "en": "Blunt"
+    },
+    {
+      "key": "damage.Fire",
+      "ru": "Огонь",
+      "en": "Fire"
+    },
+    {
+      "key": "damage.Cold",
+      "ru": "Холод",
+      "en": "Cold"
+    },
+    {
+      "key": "damage.Poison",
+      "ru": "Яд",
+      "en": "Poison"
+    },
+    {
+      "key": "status.Bleeding",
+      "ru": "Кровотечение",
+      "en": "Bleeding"
+    },
+    {
+      "key": "status.Knockdown",
+      "ru": "Нокдаун",
+      "en": "Knockdown"
+    },
+    {
+      "key": "status.Burning",
+      "ru": "Горение",
+      "en": "Burning"
+    },
+    {
+      "key": "status.Frozen",
+      "ru": "Заморозка",
+      "en": "Frozen"
+    },
+    {
+      "key": "status.Poisoned",
+      "ru": "Отравление",
+      "en": "Poisoned"
+    },
+    {
+      "key": "enemy.0",
+      "ru": "Гоблин-охотник",
+      "en": "Goblin hunter"
+    },
+    {
+      "key": "enemy.1",
+      "ru": "Шаман",
+      "en": "Shaman"
+    },
+    {
+      "key": "enemy.2",
+      "ru": "Страж",
+      "en": "Guardian"
+    },
+    {
+      "key": "enemy.3",
+      "ru": "Волк",
+      "en": "Wolf"
+    },
+    {
+      "key": "enemy.4",
+      "ru": "Гоблин-лучник",
+      "en": "Goblin archer"
+    },
+    {
+      "key": "combat.target",
+      "ru": "{0}   ·   {1}/{2} ОЗ",
+      "en": "{0}   ·   {1}/{2} HP"
+    },
+    {
+      "key": "combat.time",
+      "ru": "{0}   {1} с",
+      "en": "{0}   {1}s"
+    },
+    {
+      "key": "combat.damage",
+      "ru": "{0} урон  {1}",
+      "en": "{0} damage  {1}"
+    },
+    {
+      "key": "combat.chance",
+      "ru": "{0}  ·  базовый шанс {1}%",
+      "en": "{0}  ·  base chance {1}%"
+    },
+    {
+      "key": "combat.bow",
+      "ru": "ЛКМ · выстрел. Запас стрел не ограничен.",
+      "en": "LMB · shoot. Unlimited arrows."
+    },
+    {
+      "key": "combat.throw",
+      "ru": "На пояс · бросок по номеру ячейки в рейде",
+      "en": "Equip on belt and use the slot key in a raid."
+    },
+    {
+      "key": "bomb.ShardBomb",
+      "ru": "18 режущего и 18 колющего урона по области.",
+      "en": "18 slashing and 18 piercing area damage."
+    },
+    {
+      "key": "bomb.FireBomb",
+      "ru": "17 огненного урона и поджог. Пламя держится 5 с.",
+      "en": "17 fire damage and burning. Leaves flames for 5s."
+    },
+    {
+      "key": "bomb.FrostBomb",
+      "ru": "20 урона холодом и заморозка. Лёд на 5 с, возможен нокдаун.",
+      "en": "20 cold damage and freeze. Slippery ice for 5s."
+    },
+    {
+      "key": "bomb.GasBomb",
+      "ru": "14 урона ядом и отравление. Облако держится 5 с.",
+      "en": "14 poison damage and poisoning. Leaves a cloud for 5s."
+    },
+    {
+      "key": "error.throw",
+      "ru": "Гранату можно бросить в рейде после завершения атаки или блока.",
+      "en": "Throw bombs in a raid after attacking or blocking."
+    },
+    {
+      "key": "error.disabled",
+      "ru": "Дождитесь окончания эффекта.",
+      "en": "Wait until you can act again."
     }
   ]
 }

@@ -73,6 +73,6 @@ namespace DungeonsNShops
         };
 
         private static bool IsArmament(Item item) =>
-            item is Item.Blade or Item.Greatblade or Item.Shield or Item.Helm or Item.Club or Item.Dagger;
+            item is Item.Bow or Item.Blade or Item.Greatblade or Item.Shield or Item.Helm or Item.Club or Item.Dagger;
     }
 }

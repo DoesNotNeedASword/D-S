@@ -134,7 +134,11 @@ namespace DungeonsNShops
                 if (player.night != NightChoice.Sleeping && keyboard?.fKey.wasPressedThisFrame == true && world.phase == DayPhase.Night)
                     Command(ActionKind.Ready);
                 int slot = input.Slot;
-                if (slot >= 0 && slot < player.quickSlots && !player.HoldingCrate) Command(ActionKind.Select, slot);
+                if (slot >= 0 && slot < player.quickSlots && !player.HoldingCrate)
+                {
+                    if (player.zone == Zone.Raid) session.Move(motion);
+                    Command(ActionKind.Select, slot);
+                }
                 if (player.HoldingCrate && input.Pressed(Bind.Crate))
                 {
                     session.Move(motion);

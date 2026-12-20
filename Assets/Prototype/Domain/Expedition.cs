@@ -15,7 +15,7 @@ namespace DungeonsNShops
                 case ActionKind.Select:
                     if (action.value < 0 || action.value >= player.quickSlots) return "error.beltLocked";
                     if (action.value >= 2 && player.Quick(action.value) is { } quick &&
-                        (PotionEffects.IsBottle(quick.item) || quick.item == (int)Item.Trap))
+                        (PotionEffects.IsBottle(quick.item) || quick.item == (int)Item.Trap || Catalog.IsBomb(quick.item)))
                         return UseItem(player, quick);
                     player.selected = action.value;
                     return null;
@@ -40,6 +40,7 @@ namespace DungeonsNShops
         private string UseItem(PlayerState player, InventoryStack stack)
         {
             if (stack == null) return "error.use";
+            if (Catalog.IsBomb(stack.item)) return Throw(player, stack);
             if (stack.item == (int)Item.Trap)
             {
                 if (player.zone != Zone.Raid || State.raid.traps.Count >= 12) return "error.trap";
@@ -126,6 +127,8 @@ namespace DungeonsNShops
         private void ReturnToShop(PlayerState player, bool extract)
         {
             InventoryLayout.EndRaid(player, extract);
+            player.combat.effects.Clear();
+            player.reload = 0;
             player.zone = Zone.Shop;
             player.position = Map.ShopReturn;
             player.yaw = 180;
@@ -134,18 +137,27 @@ namespace DungeonsNShops
 
         private void Strike(PlayerState player, Controls control)
         {
-            if (control.strikeDelay > 0 || control.blocking || player.sp < 12) return;
+            if (control.strikeDelay > 0 || player.reload > 0 || control.blocking || player.sp < 12) return;
             Spend(player, control, 12);
             control.strikeDelay = 0.64f;
             player.swing = 0.36f;
             RaidState raid = State.raid;
-            Vector3 aim = Quaternion.Euler(player.pitch, player.yaw, 0) * Vector3.forward;
+            Vector3 aim = Look(control, player);
             Vector3 origin = player.position + Vector3.up * player.EyeHeight;
+            var weapon = player.Weapon;
+            if (weapon?.item == (int)Item.Bow)
+            {
+                Launch(new Projectile { kind = Missile.Arrow, origin = origin, velocity = aim * 24,
+                    left = 2, coating = weapon.coating });
+                weapon.coating = default;
+                player.reload = control.strikeDelay = .9f;
+                return;
+            }
             Enemy nearest = null;
             float distance = 2.85f;
             foreach (Enemy enemy in raid.enemies)
             {
-                if (raid.Sealed(enemy.position) || enemy.phase == EnemyPhase.Defeated || (enemy.kind == RaidSpecies.Guardian && !raid.bossUnlocked)) continue;
+                if (!raid.Active(enemy)) continue;
                 Vector3 offset = enemy.position + Vector3.up - origin;
                 if (offset.magnitude >= distance || Vector3.Dot(aim, offset.normalized) < 0.73f ||
                     !Map.Visible(player.position, enemy.position, raid)) continue;
@@ -154,19 +166,9 @@ namespace DungeonsNShops
             }
 
             if (nearest == null) return;
-            var weapon = player.Weapon;
-            int damage = weapon == null ? 7 : Catalog.Get(weapon.item).Damage;
             var coating = weapon?.coating ?? default;
             if (weapon != null) weapon.coating = default;
-            float factor = nearest.ward > 0 ? 1 - Mathf.Clamp(nearest.armorPower, -80, 80) / 100f : 1;
-            nearest.hp = Mathf.Min(nearest.maxHp, nearest.hp + Mathf.Max(0, coating.health));
-            Hurt(nearest, damage * factor + Mathf.Max(0, -coating.health));
-            if (nearest.phase != EnemyPhase.Defeated)
-            {
-                if (coating.armor != 0) { nearest.armorPower = coating.armor; nearest.ward = 18; }
-                if (coating.energy < 0) nearest.stun += -coating.energy * 0.08f;
-                if (coating.energy > 0) nearest.remaining = Mathf.Max(0, nearest.remaining - coating.energy * 0.08f);
-            }
+            DamageEnemy(nearest, weapon == null ? new Hit(DamageType.Blunt, 7) : Hit.Weapon((Item)weapon.item), coating);
         }
 
         private string Loot(PlayerState player, int index)
@@ -230,9 +232,16 @@ namespace DungeonsNShops
             RaidState raid = State.raid;
             if (raid == null || !State.players.Any(p => p.online && p.zone == Zone.Raid)) return;
 
+            foreach (var player in State.players)
+            {
+                if (!player.online || player.zone != Zone.Raid) continue;
+                player.hp -= player.combat.Advance(delta, FireMultiplier(player));
+                if (player.hp <= 0) Defeat(player);
+            }
+            TickMissiles(raid, delta);
             foreach (Enemy enemy in raid.enemies)
             {
-                if (raid.Sealed(enemy.position) || enemy.phase == EnemyPhase.Defeated || (enemy.kind == RaidSpecies.Guardian && !raid.bossUnlocked)) continue;
+                if (!raid.Active(enemy)) continue;
                 TickEnemy(raid, enemy, delta);
             }
         }
@@ -240,13 +249,16 @@ namespace DungeonsNShops
         private void TickEnemy(RaidState raid, Enemy enemy, float delta)
         {
             RaidSpecies species = RaidSpecies.Get(enemy.kind);
+            enemy.running = false;
+            Hurt(enemy, enemy.combat.Advance(delta));
+            if (enemy.phase == EnemyPhase.Defeated) return;
             enemy.ward = Mathf.Max(0, enemy.ward - delta);
             enemy.swing = Mathf.Max(0, enemy.swing - delta);
             for (int i = raid.traps.Count - 1; i >= 0; i--)
             {
                 if (Map.Distance(enemy.position, raid.traps[i]) >= 1.25f || !Map.Visible(enemy.position, raid.traps[i], raid)) continue;
                 raid.traps.RemoveAt(i);
-                Hurt(enemy, enemy.kind == RaidSpecies.Guardian ? 52 : 42);
+                DamageEnemy(enemy, new Hit(DamageType.Pierce, enemy.kind == RaidSpecies.Guardian ? 52 : 42));
                 enemy.stun = 2.4f;
                 if (enemy.phase != EnemyPhase.Defeated) enemy.phase = EnemyPhase.Recovery;
                 break;
@@ -254,9 +266,18 @@ namespace DungeonsNShops
 
             if (enemy.phase == EnemyPhase.Defeated) return;
             enemy.stun -= delta;
-            if (enemy.stun > 0) return;
+            if (enemy.stun > 0 || enemy.combat.Disabled)
+            {
+                enemy.phase = EnemyPhase.Recovery;
+                enemy.remaining = .2f;
+                return;
+            }
             enemy.remaining -= delta;
-            if (enemy.phase == EnemyPhase.Recovery && enemy.remaining > 0) return;
+            if (enemy.phase == EnemyPhase.Recovery && enemy.remaining > 0)
+            {
+                if (species.Ranged) Retreat(raid, enemy, species, delta);
+                return;
+            }
             if (enemy.phase == EnemyPhase.Windup)
             {
                 if (enemy.remaining > 0) return;
@@ -264,7 +285,10 @@ namespace DungeonsNShops
                 if (victim != null && victim.online && victim.zone == Zone.Raid &&
                     Map.Distance(victim.position, enemy.position) <= species.Reach + 0.4f &&
                     Map.Visible(enemy.position, victim.position, raid))
-                    DamagePlayer(enemy, victim);
+                {
+                    if (species.Ranged) Shoot(enemy, victim);
+                    else DamagePlayer(victim, Hit.Creature(enemy.kind), enemy.position);
+                }
                 enemy.phase = EnemyPhase.Recovery;
                 enemy.swing = 0.36f;
                 enemy.remaining = species.Recovery;
@@ -296,6 +320,7 @@ namespace DungeonsNShops
             {
                 enemy.phase = EnemyPhase.Idle;
                 enemy.target = null;
+                Patrol(raid, enemy, species, delta);
                 return;
             }
 
@@ -313,6 +338,7 @@ namespace DungeonsNShops
             }
 
             enemy.phase = EnemyPhase.Pursuit;
+            enemy.running = true;
             enemy.position = Map.Move(Zone.Raid, enemy.position, Vector3.ClampMagnitude(direction, species.Speed * delta), raid);
         }
 
@@ -334,25 +360,49 @@ namespace DungeonsNShops
             if (enemy.kind == RaidSpecies.Guardian) State.bossDefeated = true;
         }
 
-        private void DamagePlayer(Enemy enemy, PlayerState player)
+        private static readonly Vector3[] PatrolOffsets =
         {
-            Controls control = controls[player.id];
-            Vector3 forward = Quaternion.Euler(0, player.yaw, 0) * Vector3.forward;
-            float damage = RaidSpecies.Get(enemy.kind).Damage;
-            if (enemy.kind == RaidSpecies.Guardian && (player.HasCoat || player.fireWard > 0)) damage = 11;
-            if (player.ward > 0) damage *= 1 - Mathf.Clamp(player.armorPower, -80, 80) / 100f;
-            foreach (var stack in player.inventory)
-                if (stack.cell >= InventoryLayout.ArmorStart && stack.cell != InventoryLayout.ArmorStart + (int)ArmorSlot.Torso) damage *= 0.92f;
-            if (control.blocking && control.input.block &&
-                Vector3.Dot(forward, (enemy.position - player.position).normalized) > 0.15f)
-            {
-                damage *= 0.25f;
-                Spend(player, control, 9);
-            }
+            Vector3.back * 1.9f, Vector3.left * 2.1f, Vector3.forward * 1.9f, Vector3.right * 2.1f
+        };
 
-            player.hp = Mathf.Max(0, player.hp - damage);
-            if (player.hp > 0) return;
-            Defeat(player);
+        private static void Patrol(RaidState raid, Enemy enemy, RaidSpecies species, float delta)
+        {
+            Vector3 goal = enemy.home + PatrolOffsets[enemy.patrol];
+            if (!Map.Visible(enemy.home, goal, raid)) goal = enemy.home;
+            if (!Map.Visible(enemy.position, goal, raid) &&
+                !raid.Plan.TryDetour(enemy.position, goal, raid.bossUnlocked, out goal)) goal = enemy.home;
+            Vector3 step = goal - enemy.position;
+            if (step.sqrMagnitude < .04f)
+            {
+                enemy.patrol = (enemy.patrol + 1) % PatrolOffsets.Length;
+                return;
+            }
+            enemy.yaw = Mathf.MoveTowardsAngle(enemy.yaw, Mathf.Atan2(step.x, step.z) * Mathf.Rad2Deg, 180 * delta);
+            enemy.position = Map.Move(Zone.Raid, enemy.position, Vector3.ClampMagnitude(step, species.Speed * .28f * delta), raid);
+        }
+
+        private void Retreat(RaidState raid, Enemy enemy, RaidSpecies species, float delta)
+        {
+            var target = State.players.Find(p => p.id == enemy.target && p.online && p.zone == Zone.Raid);
+            if (target == null || Map.Distance(target.position, enemy.position) >= species.Reach * .78f ||
+                !Map.Visible(enemy.position, target.position, raid)) return;
+            Vector3 away = enemy.position - target.position;
+            away.y = 0;
+            if (away.sqrMagnitude < .001f) away = Vector3.back;
+            enemy.yaw = Mathf.Atan2(-away.x, -away.z) * Mathf.Rad2Deg;
+            float stride = species.Speed * delta;
+            Vector3 step = away.normalized * stride;
+            for (int i = 0; i < 3; i++)
+            {
+                Vector3 candidate = Map.Move(Zone.Raid, enemy.position, step, raid);
+                if (Map.Distance(enemy.position, candidate) >= stride * .6f && Map.Visible(candidate, target.position, raid))
+                {
+                    enemy.position = candidate;
+                    enemy.running = true;
+                    return;
+                }
+                step = Quaternion.Euler(0, i == 0 ? 75 : -150, 0) * step;
+            }
         }
 
         private void Defeat(PlayerState player)

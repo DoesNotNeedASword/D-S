@@ -104,6 +104,13 @@ namespace DungeonsNShops
                 Bend(left, grip - side * .24f, -side - up);
                 return;
             }
+            if (weapon == (int)Item.Bow)
+            {
+                Bend(left, grip - side * .16f + forward * .14f + up * .24f, -side - up);
+                Bend(right, grip + side * .09f + up * .23f - forward * (.14f + strike * .17f), side);
+                blade.SetPositionAndRotation(left.position, model.rotation * Quaternion.Euler(0, -88, 90));
+                return;
+            }
             if (blade)
             {
                 blade.rotation = model.rotation * Quaternion.Euler(0, 5 - 45 * strike, 69 - 81 * strike);

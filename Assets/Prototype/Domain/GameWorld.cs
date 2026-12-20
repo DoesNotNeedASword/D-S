@@ -31,15 +31,20 @@ namespace DungeonsNShops
                 AddCrate((int)Item.Tonic, 8, 0);
                 AddCrate((int)Item.Herb, 5, 0);
                 AddCrate((int)Item.Ore, 2, 0);
+                AddCrate((int)Item.Bow, 1, 0);
+                for (int item = (int)Item.ShardBomb; item <= (int)Item.GasBomb; item++) AddCrate(item, 2, 0);
             }
 
             foreach (PlayerState player in State.players)
             {
+                player.combat ??= CombatState.Adventurer();
+                player.combat.EnsureCapacity();
                 player.movingFurniture = 0;
                 player.online = false;
                 player.ready = false;
             }
 
+            if (State.raid?.id > 0) State.raid.InitializeCombat();
             State.crafts.Clear();
             FillRack();
             if (State.customer?.id <= 0) State.customer = null;
@@ -126,7 +131,7 @@ namespace DungeonsNShops
             bool adjusting = action.kind is ActionKind.PlaceFurniture or ActionKind.RotateFurniture or ActionKind.CancelFurniture;
             bool handsBusy = (player.movingFurniture != 0 && !adjusting) || player.HoldingCrate && action.kind is not (ActionKind.PlaceCrate or ActionKind.DropCrate
                 or ActionKind.DiscardCrate or ActionKind.Stock or ActionKind.TakeCrate);
-            string error = handsBusy ? "error.handsBusy" : action.kind switch
+            string error = player.combat.Disabled ? "error.disabled" : handsBusy ? "error.handsBusy" : action.kind switch
             {
                 ActionKind.LiftFurniture or ActionKind.RotateFurniture or ActionKind.PlaceFurniture or
                     ActionKind.CancelFurniture or ActionKind.TransferChest or ActionKind.BuyFurniture => Furnish(player, control.input, action),
@@ -172,10 +177,11 @@ namespace DungeonsNShops
             control.expires -= delta;
             control.regenDelay -= delta;
             control.strikeDelay -= delta;
+            player.reload = Mathf.Max(0, player.reload - delta);
             player.swing = Mathf.Max(0, player.swing - delta);
             player.ward = Mathf.Max(0, player.ward - delta);
             player.fireWard = Mathf.Max(0, player.fireWard - delta);
-            bool live = control.expires > 0 && !player.ready && player.night != NightChoice.Sleeping;
+            bool live = !player.combat.Disabled && control.expires > 0 && !player.ready && player.night != NightChoice.Sleeping;
             bool canWalk = live && State.CraftFor(player.id) == null;
             Vector2 axes = canWalk ? Vector2.ClampMagnitude(input.axes, 1) : Vector2.zero;
             player.crouched = canWalk && input.crouch && player.position.y <= 0.001f;

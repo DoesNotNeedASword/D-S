@@ -71,16 +71,17 @@ namespace DungeonsNShops
     // A camp's inhabitants, architecture and stock can change independently of its floor plan.
     internal sealed class DungeonCamp
     {
-        public static readonly DungeonCamp Goblins = new(RaidSpecies.Hunter, RaidSpecies.Shaman,
+        public static readonly DungeonCamp Goblins = new(RaidSpecies.Hunter, RaidSpecies.Shaman, RaidSpecies.Archer,
             "GoblinHut", "GoblinTent", "GoblinChest", Item.Dagger, Item.Helm);
-        public readonly int Guard, Ranged;
+        public readonly int Guard, Ranged, Sentry;
         public readonly string Lodge, Tent, Chest;
         public readonly Item Weapon, Armor;
 
-        public DungeonCamp(int guard, int ranged, string lodge, string tent, string chest, Item weapon, Item armor)
+        public DungeonCamp(int guard, int ranged, int sentry, string lodge, string tent, string chest, Item weapon, Item armor)
         {
             Guard = guard;
             Ranged = ranged;
+            Sentry = sentry;
             Lodge = lodge;
             Tent = tent;
             Chest = chest;
@@ -165,7 +166,7 @@ namespace DungeonsNShops
                         encounters.Add((camp.Ranged, new Vector3(x, 0, z + 3)));
                         encounters.Add((camp.Guard, new Vector3(x - 1, 0, z - 2)));
                     }
-                    else encounters.Add((i == 0 ? camp.Guard : camp.Ranged, new Vector3(x, 0, z)));
+                    else encounters.Add((i == 0 ? camp.Guard : camp.Sentry, new Vector3(x, 0, z)));
                 }
                 else
                 {
@@ -208,7 +209,7 @@ namespace DungeonsNShops
             {
                 var (kind, position) = encounters[i];
                 float hp = RaidSpecies.Get(kind).Health;
-                enemies[i] = new Enemy { kind = kind, position = position, hp = hp, maxHp = hp, yaw = 180 };
+                enemies[i] = new Enemy { kind = kind, combat = CombatState.Creature(kind), home = position, position = position, hp = hp, maxHp = hp, yaw = 180 };
             }
             return enemies;
         }

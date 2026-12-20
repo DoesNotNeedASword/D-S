@@ -44,6 +44,7 @@ namespace DungeonsNShops
 
         private void BuildDungeon(RaidState state)
         {
+            ClearCombatArt();
             if (dungeon)
             {
                 dungeon.gameObject.SetActive(false);
@@ -164,6 +165,7 @@ namespace DungeonsNShops
             if (state.seed != 0)
                 for (int i = 0; i < seals.Length; i++)
                     seals[i].SetActive(state.wing == (i % 2 == 0 ? RaidWing.Wilds : RaidWing.Settlement));
+            RenderCombat(state);
             gate.SetActive(!state.bossUnlocked);
             cache.SetActive(!state.cacheTaken);
             for (int i = 0; i < sources.Length; i++) sources[i].SetActive((state.veinsTaken & (1 << i)) == 0);
@@ -188,8 +190,10 @@ namespace DungeonsNShops
                 float windup = enemy.phase == EnemyPhase.Windup
                     ? 1 - Mathf.Clamp01(enemy.remaining / RaidSpecies.Get(enemy.kind).Windup) : 0;
                 var motion = rigged[actor];
-                motion.Sample(enemy.position, enemy.phase == EnemyPhase.Pursuit, windup, enemy.swing, delta);
-                motion.Signal(windup, enemy.stun > 0);
+                motion.Sample(enemy.position, enemy.running, windup, enemy.swing, delta, enemy.running,
+                    enemy.phase == EnemyPhase.Recovery && enemy.running);
+                motion.Pose(enemy.combat, windup);
+                motion.Signal(windup, enemy.stun > 0, enemy.combat);
             }
         }
     }

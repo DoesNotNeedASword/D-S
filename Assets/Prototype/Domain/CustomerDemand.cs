@@ -42,8 +42,8 @@ namespace DungeonsNShops
         private static int Preference(BuyerClass role, Item item) => (role, item) switch
         {
             (BuyerClass.Warrior, Item.Blade or Item.Greatblade or Item.Club or Item.Shield or Item.Helm) => 155,
-            (BuyerClass.Mage, Item.Staff or Item.Herb or Item.Ember or Item.Coat) => 155,
-            (BuyerClass.Rogue, Item.Dagger or Item.Trap or Item.Fang or Item.Boots) => 155,
+            (BuyerClass.Mage, Item.FireBomb or Item.FrostBomb or Item.Staff or Item.Herb or Item.Ember or Item.Coat) => 155,
+            (BuyerClass.Rogue, Item.Bow or Item.GasBomb or Item.ShardBomb or Item.Dagger or Item.Trap or Item.Fang or Item.Boots) => 155,
             (_, Item.Coat or Item.Blade) => 90,
             (_, Item.Staff or Item.Greatblade or Item.Helm or Item.Trap) => 45,
             _ => 75

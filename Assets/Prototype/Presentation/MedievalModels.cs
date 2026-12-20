@@ -73,7 +73,7 @@ namespace DungeonsNShops
         // Local distance from the grip to the pivot of the exported mesh.
         internal static float Grip(Item item) => item switch
         {
-            Item.Blade => .405f, Item.Dagger => .165f, Item.Club => .205f, Item.Staff => .25f,
+            Item.Bow => 0, Item.Blade => .405f, Item.Dagger => .165f, Item.Club => .205f, Item.Staff => .25f,
             _ => .29f
         };
 
@@ -87,6 +87,7 @@ namespace DungeonsNShops
                 case Item.Brew:
                     PlaceModel(parent, "CorkedFlask", item);
                     break;
+                case Item.Bow:
                 case Item.Blade:
                 case Item.Greatblade:
                 case Item.Club:
@@ -100,6 +101,7 @@ namespace DungeonsNShops
                 default:
                     string asset = item switch
                     {
+                        Item.ShardBomb or Item.GasBomb or Item.FireBomb or Item.FrostBomb => item.ToString(),
                         Item.Fang => "WolfFang", Item.Herb => "HerbalBundle", Item.Helm => "VisoredHelm", Item.Ore => "IronOre",
                         Item.Ember => "CoalHeart", Item.Trap => "SpringTrap", Item.Coat => "FieldCoat",
                         Item.Boots => "Boots", Item.Leggings => "Breeches", _ => throw new System.ArgumentOutOfRangeException(nameof(item))

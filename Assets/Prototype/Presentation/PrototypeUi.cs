@@ -11,7 +11,7 @@ namespace DungeonsNShops
         private readonly UiFactory ui = new();
         private readonly Localization language;
         private readonly RectTransform overlay, panel, hud, hotbar, hudHeader, toast;
-        private readonly UnityEngine.UI.Text info, hands, prompt, notice, help, raidHint, crosshair;
+        private readonly UnityEngine.UI.Text info, hands, prompt, notice, help, raidHint, crosshair, conditions, focusEnemy;
         private readonly UnityEngine.UI.Text[] slots = new UnityEngine.UI.Text[InventoryLayout.HotbarSize];
         private readonly UnityEngine.UI.RawImage[] quickIcons = new UnityEngine.UI.RawImage[InventoryLayout.HotbarSize];
         private readonly UnityEngine.UI.Image[] slotColors = new UnityEngine.UI.Image[InventoryLayout.HotbarSize];
@@ -67,12 +67,19 @@ namespace DungeonsNShops
                 UiFactory.Anchor(bounds, Vector2.zero, new Vector2(0.36f, 1), new Vector2(5, 4), new Vector2(0, -4));
                 quickIcons[i] = ui.ItemIcon(bounds, Vector2.zero, Vector2.zero);
                 slots[i] = ui.Text(tile, "", 14, TextAnchor.MiddleCenter);
+                slots[i].resizeTextForBestFit = true;
+                slots[i].resizeTextMinSize = 10;
+                slots[i].resizeTextMaxSize = 14;
                 UiFactory.Stretch(slots[i].rectTransform, new Vector2(2, 0), new Vector2(-2, 0));
             }
 
             hands = HudText(hud, "", new Vector2(-400, 86), new Vector2(400, 115), 18, new Vector2(0.5f, 0));
             help = HudText(hud, "", new Vector2(-480, 0), new Vector2(480, 24), 15, new Vector2(0.5f, 0));
             prompt = HudText(hud, "", new Vector2(-470, -130), new Vector2(470, -77), 22, new Vector2(0.5f, 0.5f));
+            conditions = HudText(hud, "", new Vector2(24, -336), new Vector2(312, -186), 17, new Vector2(0,1));
+            conditions.alignment = TextAnchor.UpperLeft;
+            conditions.color = new Color(1, .74f, .49f);
+            focusEnemy = HudText(hud, "", new Vector2(-364, -139), new Vector2(364, -72), 18, new Vector2(.5f, 1));
             raidHint = HudText(hud, "", new Vector2(-485, -73), new Vector2(485, -22), 18, new Vector2(0.5f, 1));
             liftTrack = HudBox("Lift progress", new Vector2(.5f, .5f), new Vector2(-116,-55), new Vector2(116,-40));
             liftFill = ui.Box(liftTrack, "Hold", new Color(.92f, .69f, .29f));
@@ -230,10 +237,25 @@ namespace DungeonsNShops
                 else tooltip.gameObject.SetActive(false);
             }
             prompt.text = target;
-            raidHint.text = "";
+            raidHint.text = conditions.text = focusEnemy.text = "";
             if (inRaid && mode == ScreenMode.Play)
             {
                 RaidState raid = world.raid;
+                conditions.text = StatusList(player.combat, "\n");
+                Vector3 facing = Quaternion.Euler(player.pitch, player.yaw, 0) * Vector3.forward;
+                float best = .963f;
+                foreach (var foe in raid.enemies)
+                {
+                    if (!raid.Active(foe)) continue;
+                    var center = foe.position + Vector3.up * (foe.kind == RaidSpecies.Wolf ? .57f :
+                        foe.kind == RaidSpecies.Guardian ? 1.65f : 1f);
+                    var offset = center - player.position - Vector3.up * player.EyeHeight;
+                    float alignment = Vector3.Dot(facing, offset.normalized);
+                    if (alignment <= best || offset.sqrMagnitude > 324 || !Map.Visible(player.position, foe.position, raid)) continue;
+                    best = alignment;
+                    focusEnemy.text = T("combat.target", T("enemy." + foe.kind), Mathf.CeilToInt(foe.hp), foe.maxHp)
+                        + "\n" + StatusList(foe.combat, "  ·  ");
+                }
                 if (raid.enemies.Any(e => e.phase == EnemyPhase.Windup && e.target == player.id))
                     raidHint.text = T("hud.threat");
                 else if (player.position.z < 12 && raid.seed != 0)
@@ -245,6 +267,13 @@ namespace DungeonsNShops
                 else if (player.crouched)
                     raidHint.text = T("hud.crouched");
             }
+        }
+
+        private string StatusList(CombatState state, string separator)
+        {
+            if (state == null || state.effects.Count == 0) return "";
+            return string.Join(separator, state.effects.Select(e =>
+                T("combat.time", T("status." + e.kind), Mathf.CeilToInt(e.left))));
         }
 
         private string ShopPrompt(WorldState world, PlayerState player, ShopTarget focus, InputSettings bindings)

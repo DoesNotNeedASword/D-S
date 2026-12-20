@@ -11,7 +11,7 @@ using UnityEngine;
 namespace DungeonsNShops
 {
     // A disposable world drives the actual scene, presenter, camera and damage code.
-    internal sealed class CharacterReview : MonoBehaviour
+    internal sealed partial class CharacterReview : MonoBehaviour
     {
         private const string Key = "DungeonsNShops.CharacterReview";
         private const float Step = 1f / 30;
@@ -109,6 +109,7 @@ namespace DungeonsNShops
                     PropReview.Capture(view, world.State, player, cam);
                     Finish();
                 }
+                else if (mode is "Combat" or "CombatReel") Combat();
                 else if (mode == "Dungeon")
                 {
                     if (DungeonReview.Capture(view, world.State, player, cam, tick)) Finish();
