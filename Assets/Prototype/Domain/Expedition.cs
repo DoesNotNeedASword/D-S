@@ -121,6 +121,7 @@ namespace DungeonsNShops
                 id = State.nextId++,
                 seed = UnityEngine.Random.Range(1, int.MaxValue)
             };
+            raid.bonusLoot = Catalog.RollLoot(raid.seed);
             raid.enemies = raid.Plan.Spawn();
             return raid;
         }
@@ -201,7 +202,7 @@ namespace DungeonsNShops
             {
                 int node = index - raid.enemies.Length;
                 pickup = raid.Plan.Pickups[node];
-                return (raid.veinsTaken & (1 << node)) == 0;
+                return !raid.Sealed(pickup.Position) && (raid.veinsTaken & (1 << node)) == 0;
             }
 
             Enemy enemy = raid.enemies[index];

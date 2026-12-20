@@ -11,13 +11,11 @@ namespace DungeonsNShops
         public bool Empty => health == 0 && energy == 0 && armor == 0 && fireResist == 0;
         public bool Equals(PotionEffects other) => health == other.health && energy == other.energy && armor == other.armor && fireResist == other.fireResist;
 
-        public static PotionEffects Ingredient(Item item, bool ground) => item switch
+        public static PotionEffects Ingredient(Item item, bool ground)
         {
-            Item.Herb => ground ? new() { health = 15 } : new() { energy = 10 },
-            Item.Ore => ground ? new() { armor = 12 } : new() { health = -12 },
-            Item.Ember => ground ? new() { energy = -10, fireResist = 15 } : new() { armor = -8 },
-            _ => default
-        };
+            var definition = Catalog.Get((int)item);
+            return ground ? definition.Ground : definition.Effects;
+        }
 
         public static PotionEffects Mix(IEnumerable<ReagentPiece> pieces, int percent)
         {
@@ -38,15 +36,10 @@ namespace DungeonsNShops
             return result;
         }
 
-        public static PotionEffects Bottle(int item, PotionEffects blend) => (Item)item switch
-        {
-            Item.Tonic => new() { health = 40 },
-            Item.Focus => new() { energy = 20 },
-            Item.Ward => new() { armor = 40 },
-            Item.Brew => blend,
-            _ => default
-        };
+        public static PotionEffects Bottle(int item, PotionEffects blend) =>
+            item == (int)Item.Brew ? blend : Catalog.Get(item).Effects;
 
-        public static bool IsBottle(int item) => (Item)item is Item.Tonic or Item.Focus or Item.Ward or Item.Brew;
+        public static bool IsBottle(int item) => item == (int)Item.Brew || Catalog.Valid(item) &&
+            Catalog.Get(item).Asset.Category == Game.Items.Core.ItemCategory.Consumable && !Catalog.Get(item).Effects.Empty;
     }
 }

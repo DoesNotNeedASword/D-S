@@ -3,7 +3,7 @@
   "items": [
     {
       "Id": "bow.hunter",
-      "NameKey": "item.19",
+      "NameKey": "item.bow.hunter",
       "Category": "Weapon",
       "Rarity": "Uncommon",
       "Price": 36,
@@ -12,13 +12,19 @@
       "IconKey": "InventoryArt/19",
       "ModelKey": "Atelier/Bow",
       "Stats": {
+        "width": 2,
+        "height": 4,
+        "shelfSize": 4,
         "damage": 21,
+        "twoHanded": true,
+        "damageType": "Pierce",
+        "statusChance": 18,
         "drawSeconds": 1.2
       }
     },
     {
       "Id": "ammo.arrow",
-      "NameKey": "item.24",
+      "NameKey": "item.ammo.arrow",
       "Category": "Ammunition",
       "Rarity": "Common",
       "Price": 2,
@@ -27,7 +33,11 @@
       "IconKey": "InventoryArt/24",
       "ModelKey": "Atelier/Arrow",
       "Stats": {
-        "maxStack": 30
+        "width": 1,
+        "height": 2,
+        "shelfSize": 1,
+        "maxStack": 30,
+        "orderSize": 12
       }
     }
   ]

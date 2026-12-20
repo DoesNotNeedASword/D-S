@@ -107,6 +107,7 @@ namespace DungeonsNShops
         private void ChooseIngredients(PlayerState player)
         {
             ui.Label(panel, T("bench.hint"), 64);
+            var choices = ui.Scroll(panel, 300, out scroll);
             UnityEngine.UI.Text[] quantities = new UnityEngine.UI.Text[Catalog.Count];
             UnityEngine.UI.Button begin = null;
             for (int item = 0; item < Catalog.Count; item++)
@@ -115,9 +116,9 @@ namespace DungeonsNShops
                 int selectedItem = item;
                 int available = player.Count(item);
                 ingredients[item] = Mathf.Min(ingredients[item], available);
-                ui.Label(panel, T("bench.effects", ItemName(item), Effects(PotionEffects.Ingredient((Item)item, false)),
+                ui.Label(choices, T("bench.effects", ItemName(item), Effects(PotionEffects.Ingredient((Item)item, false)),
                     Effects(PotionEffects.Ingredient((Item)item, true))), 28, 16);
-                RectTransform row = ui.Row(panel, 40);
+                RectTransform row = ui.Row(choices, 40);
                 quantities[item] = ui.Label(row, "");
                 ui.Button(row, "−", () =>
                 {
@@ -155,11 +156,19 @@ namespace DungeonsNShops
                 ui.Label(list, T("warehouse.wait", ItemName(delivery.crate.item), delivery.crate.count, Currency(delivery.paid)));
             for (int item = 0; item < Catalog.Count; item++)
             {
-                if (item == (int)Item.Brew) continue;
+                if (!Catalog.Get(item).Supplier) continue;
                 int selection = item;
                 RectTransform row = ui.Row(list, 37);
-                ui.Label(row, ItemName(item) + " ×" + GameWorld.OrderQuantity(world, item));
-                ui.Button(row, T("supplier.order", Currency(GameWorld.OrderCost(world, item))), () => command(ActionKind.Order, selection, 0));
+                row.GetComponent<UnityEngine.UI.HorizontalLayoutGroup>().childForceExpandWidth = false;
+                var image = ui.Rect(row, "Product");
+                var side = image.gameObject.AddComponent<UnityEngine.UI.LayoutElement>();
+                side.minWidth = side.preferredWidth = 36;
+                ui.SetIcon(ui.ItemIcon(image, Vector2.zero, Vector2.zero), item);
+                var label = ui.Label(row, ItemName(item) + " ×" + GameWorld.OrderQuantity(world, item));
+                label.GetComponent<UnityEngine.UI.LayoutElement>().flexibleWidth = 1;
+                var order = ui.Button(row, T("supplier.order", Currency(GameWorld.OrderCost(world, item))),
+                    () => command(ActionKind.Order, selection, 0));
+                order.GetComponent<UnityEngine.UI.LayoutElement>().minWidth = 240;
             }
         }
 

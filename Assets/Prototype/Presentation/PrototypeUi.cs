@@ -216,8 +216,15 @@ namespace DungeonsNShops
                 {
                     if (inRaid)
                     {
-                        if (world.raid.NearGate(player.position)) target = T("hud.openBoss");
-                        else if (GameWorld.NearbyLoot(player, world.raid) != -2) target = T("hud.loot");
+                        bool gate = world.raid.NearGate(player.position);
+                        int loot = gate ? -2 : GameWorld.NearbyLoot(player, world.raid);
+                        if (gate) target = T("hud.openBoss");
+                        else if (loot != -2)
+                        {
+                            target = T("hud.loot");
+                            int node = loot - world.raid.enemies.Length;
+                            if (node >= 0) target += " · " + ItemName((int)world.raid.Plan.Pickups[node].Item);
+                        }
                         else if (Map.NearestSite(player) == Site.Exit) target = T("site.Exit");
                         if (target.Length > 0) target = T("hud.interact", bindings.Display(Bind.Interact), target);
                     }

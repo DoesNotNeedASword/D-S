@@ -11,6 +11,9 @@ namespace Game.Items.Unity
         private readonly Dictionary<string, ItemDefinition> items = new(StringComparer.OrdinalIgnoreCase);
         private readonly HashSet<ItemDefinition> owned = new();
 
+        /// <summary>Registered identifiers, for building a session's deterministic game index.</summary>
+        public IEnumerable<string> Ids => items.Keys;
+
         /// <summary>Number of indexed definitions.</summary>
         public int Count => items.Count;
 

@@ -26,7 +26,7 @@ namespace DungeonsNShops
 
         public WorldSave(string slot, string directory = null)
         {
-            directory ??= Path.Combine(Application.persistentDataPath, "Prototype");
+            directory ??= Path.Combine(Application.persistentDataPath, "Prototype", "Catalog");
             path = Path.Combine(directory, slot + ".json");
         }
 
@@ -40,7 +40,7 @@ namespace DungeonsNShops
         {
             Directory.CreateDirectory(Path.GetDirectoryName(path));
             string temporary = path + ".tmp";
-            File.WriteAllText(temporary, JsonUtility.ToJson(state));
+            File.WriteAllText(temporary, state.SerializeForDisk());
             if (File.Exists(path))
                 File.Replace(temporary, path, path + ".bak");
             else
@@ -54,6 +54,7 @@ namespace DungeonsNShops
             {
                 return Decode(File.ReadAllText(file));
             }
+            catch (MissingItemException) { throw; }
             catch (Exception ex) when (ex is IOException or ArgumentException) { return null; }
         }
 
@@ -90,7 +91,10 @@ namespace DungeonsNShops
                 state.version = WorldState.CurrentVersion;
             }
             if (state.version == WorldState.CurrentVersion)
+            {
+                state.ResolveItems();
                 return state.market.Length == Catalog.Count ? state : null;
+            }
             if (state.version is 5 or 6 && state.market.Length == (state.version == 5 ? 14 : 15))
             {
                 int previous = state.market.Length;

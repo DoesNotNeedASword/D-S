@@ -63,15 +63,8 @@ namespace DungeonsNShops
 
         public static Hit Weapon(Item item)
         {
-            float power = Catalog.Get((int)item).Damage;
-            return item switch
-            {
-                Item.Blade or Item.Greatblade => new Hit(DamageType.Slash, power, 20),
-                Item.Dagger => new Hit(DamageType.Pierce, power, 25),
-                Item.Bow => new Hit(DamageType.Pierce, power, 18),
-                Item.Club => new Hit(DamageType.Blunt, power, 22),
-                _ => new Hit(DamageType.Blunt, power, 12)
-            };
+            var entry = Catalog.Get((int)item);
+            return new Hit(entry.DamageType, entry.Damage, entry.StatusChance);
         }
 
         public static Hit Creature(int kind)

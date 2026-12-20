@@ -12,7 +12,7 @@ namespace DungeonsNShops
     {
         public int version = WorldState.CurrentVersion;
         public PacketKind kind;
-        public string player;
+        public string player, catalog;
         public GameAction action;
         public MoveInput movement;
         public WorldState state;
@@ -182,7 +182,7 @@ namespace DungeonsNShops
                     if (authority == null)
                     {
                         server = message.Peer;
-                        Send(server, new SessionPacket { kind = PacketKind.Hello, player = LocalId });
+                        Send(server, new SessionPacket { kind = PacketKind.Hello, player = LocalId, catalog = Catalog.Signature });
                     }
                     else peerTimers[message.Peer] = 10;
                     return;
@@ -214,7 +214,7 @@ namespace DungeonsNShops
             if (packet == null || packet.version != WorldState.CurrentVersion) { transport.Close(message.Peer); return; }
             if (authority == null)
             {
-                if (packet.kind == PacketKind.Rejected) Fail("network.full");
+                if (packet.kind == PacketKind.Rejected) Fail(packet.catalog == null || packet.catalog.Length == 0 ? "network.full" : "network.catalog");
                 if (packet.kind != PacketKind.Snapshot || packet.state == null) return;
                 packet.state.raid?.ReusePlan(State?.raid);
                 State = packet.state;
@@ -227,6 +227,12 @@ namespace DungeonsNShops
 
             if (!guests.TryGetValue(message.Peer, out string player))
             {
+                if (packet.kind == PacketKind.Hello && packet.catalog != Catalog.Signature)
+                {
+                    Send(message.Peer, new SessionPacket { kind = PacketKind.Rejected, catalog = Catalog.Signature });
+                    peerTimers[message.Peer] = 1;
+                    return;
+                }
                 if (packet.kind != PacketKind.Hello || !Guid.TryParseExact(packet.player, "N", out _) ||
                     !authority.Connect(packet.player, false))
                 {

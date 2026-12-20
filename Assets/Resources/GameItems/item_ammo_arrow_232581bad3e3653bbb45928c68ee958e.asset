@@ -1,0 +1,37 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 26a8743a446a56d47bf06c61bbb253da, type: 3}
+  m_Name: item_ammo_arrow_232581bad3e3653bbb45928c68ee958e
+  m_EditorClassIdentifier: Game.Items.Unity::Game.Items.Unity.ItemDefinition
+  data:
+    Id: ammo.arrow
+    NameKey: item.ammo.arrow
+    Category: 4
+    Rarity: 0
+    Price: 2
+    Weight: 0.05
+    Stackable: 1
+    IconKey: InventoryArt/24
+    ModelKey: Atelier/Arrow
+    Stats:
+    - Key: width
+      Value: 1
+    - Key: height
+      Value: 2
+    - Key: shelfSize
+      Value: 1
+    - Key: maxStack
+      Value: 30
+    - Key: orderSize
+      Value: 12
+  icon: {fileID: 2800000, guid: 2330cafe4fef9d648b7a6733fb0f33d6, type: 3}
+  model: {fileID: 919132149155446097, guid: 6bdcda2ed7b32034c825007194ac2405, type: 3}

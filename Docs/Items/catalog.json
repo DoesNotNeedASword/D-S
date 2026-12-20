@@ -1,0 +1,461 @@
+{
+  "schemaVersion": 1,
+  "items": [
+    {
+      "Id": "potion.health",
+      "NameKey": "item.potion.health",
+      "Category": "Consumable",
+      "Rarity": "Common",
+      "Price": 14,
+      "Weight": 0.25,
+      "Stackable": true,
+      "IconKey": "InventoryArt/0",
+      "ModelKey": "Atelier/CorkedFlask",
+      "Stats": {
+        "width": 1,
+        "height": 1,
+        "shelfSize": 1,
+        "maxStack": 4,
+        "health": 40
+      }
+    },
+    {
+      "Id": "herb",
+      "NameKey": "item.herb",
+      "Category": "Ingredient",
+      "Rarity": "Common",
+      "Price": 6,
+      "Weight": 0.28,
+      "Stackable": true,
+      "IconKey": "InventoryArt/1",
+      "ModelKey": "Atelier/HerbalBundle",
+      "Stats": {
+        "width": 1,
+        "height": 2,
+        "shelfSize": 1,
+        "maxStack": 8,
+        "energy": 10,
+        "ground.health": 15
+      }
+    },
+    {
+      "Id": "sword.long",
+      "NameKey": "item.sword.long",
+      "Category": "Weapon",
+      "Rarity": "Common",
+      "Price": 24,
+      "Weight": 2,
+      "Stackable": false,
+      "IconKey": "InventoryArt/2",
+      "ModelKey": "Atelier/Longsword",
+      "Stats": {
+        "width": 1,
+        "height": 4,
+        "shelfSize": 4,
+        "damage": 24,
+        "twoHanded": false,
+        "damageType": "Slash",
+        "statusChance": 20
+      }
+    },
+    {
+      "Id": "shield.kite",
+      "NameKey": "item.shield.kite",
+      "Category": "Armor",
+      "Rarity": "Common",
+      "Price": 18,
+      "Weight": 2,
+      "Stackable": false,
+      "IconKey": "InventoryArt/3",
+      "ModelKey": "Atelier/KiteShield",
+      "Stats": {
+        "width": 2,
+        "height": 3,
+        "shelfSize": 3,
+        "armorSlot": "Shield"
+      }
+    },
+    {
+      "Id": "coat.fireproof",
+      "NameKey": "item.coat.fireproof",
+      "Category": "Armor",
+      "Rarity": "Uncommon",
+      "Price": 25,
+      "Weight": 2,
+      "Stackable": false,
+      "IconKey": "InventoryArt/4",
+      "ModelKey": "Atelier/FieldCoat",
+      "Stats": {
+        "width": 3,
+        "height": 2,
+        "shelfSize": 3,
+        "armorSlot": "Torso"
+      }
+    },
+    {
+      "Id": "trap.spring",
+      "NameKey": "item.trap.spring",
+      "Category": "Consumable",
+      "Rarity": "Common",
+      "Price": 12,
+      "Weight": 0.25,
+      "Stackable": true,
+      "IconKey": "InventoryArt/5",
+      "ModelKey": "Atelier/SpringTrap",
+      "Stats": {
+        "width": 2,
+        "height": 2,
+        "shelfSize": 2,
+        "maxStack": 4
+      }
+    },
+    {
+      "Id": "sword.great",
+      "NameKey": "item.sword.great",
+      "Category": "Weapon",
+      "Rarity": "Uncommon",
+      "Price": 42,
+      "Weight": 2,
+      "Stackable": false,
+      "IconKey": "InventoryArt/6",
+      "ModelKey": "Atelier/Greatblade",
+      "Stats": {
+        "width": 2,
+        "height": 5,
+        "shelfSize": 6,
+        "damage": 38,
+        "twoHanded": true,
+        "damageType": "Slash",
+        "statusChance": 20
+      }
+    },
+    {
+      "Id": "ore.iron",
+      "NameKey": "item.ore.iron",
+      "Category": "Ingredient",
+      "Rarity": "Common",
+      "Price": 10,
+      "Weight": 0.66,
+      "Stackable": true,
+      "IconKey": "InventoryArt/7",
+      "ModelKey": "Atelier/IronOre",
+      "Stats": {
+        "width": 1,
+        "height": 1,
+        "shelfSize": 1,
+        "maxStack": 8,
+        "health": -12,
+        "ground.armor": 12
+      }
+    },
+    {
+      "Id": "ember.guardian",
+      "NameKey": "item.ember.guardian",
+      "Category": "Ingredient",
+      "Rarity": "Rare",
+      "Price": 36,
+      "Weight": 0.46,
+      "Stackable": true,
+      "IconKey": "InventoryArt/8",
+      "ModelKey": "Atelier/CoalHeart",
+      "Stats": {
+        "width": 1,
+        "height": 1,
+        "shelfSize": 1,
+        "maxStack": 8,
+        "armor": -8,
+        "ground.energy": -10,
+        "ground.fireResist": 15
+      }
+    },
+    {
+      "Id": "potion.focus",
+      "NameKey": "item.potion.focus",
+      "Category": "Consumable",
+      "Rarity": "Common",
+      "Price": 24,
+      "Weight": 0.25,
+      "Stackable": true,
+      "IconKey": "InventoryArt/9",
+      "ModelKey": "Atelier/CorkedFlask",
+      "Stats": {
+        "width": 1,
+        "height": 1,
+        "shelfSize": 1,
+        "maxStack": 4,
+        "energy": 20
+      }
+    },
+    {
+      "Id": "boots.travel",
+      "NameKey": "item.boots.travel",
+      "Category": "Armor",
+      "Rarity": "Common",
+      "Price": 16,
+      "Weight": 2,
+      "Stackable": false,
+      "IconKey": "InventoryArt/10",
+      "ModelKey": "Atelier/Boots",
+      "Stats": {
+        "width": 2,
+        "height": 1,
+        "shelfSize": 2,
+        "armorSlot": "Feet"
+      }
+    },
+    {
+      "Id": "leggings.quilted",
+      "NameKey": "item.leggings.quilted",
+      "Category": "Armor",
+      "Rarity": "Common",
+      "Price": 21,
+      "Weight": 2,
+      "Stackable": false,
+      "IconKey": "InventoryArt/11",
+      "ModelKey": "Atelier/Breeches",
+      "Stats": {
+        "width": 2,
+        "height": 3,
+        "shelfSize": 3,
+        "armorSlot": "Legs"
+      }
+    },
+    {
+      "Id": "helm.iron",
+      "NameKey": "item.helm.iron",
+      "Category": "Armor",
+      "Rarity": "Uncommon",
+      "Price": 19,
+      "Weight": 2,
+      "Stackable": false,
+      "IconKey": "InventoryArt/12",
+      "ModelKey": "Atelier/VisoredHelm",
+      "Stats": {
+        "width": 2,
+        "height": 2,
+        "shelfSize": 2,
+        "armorSlot": "Head"
+      }
+    },
+    {
+      "Id": "potion.ward",
+      "NameKey": "item.potion.ward",
+      "Category": "Consumable",
+      "Rarity": "Common",
+      "Price": 26,
+      "Weight": 0.25,
+      "Stackable": true,
+      "IconKey": "InventoryArt/13",
+      "ModelKey": "Atelier/CorkedFlask",
+      "Stats": {
+        "width": 1,
+        "height": 1,
+        "shelfSize": 1,
+        "maxStack": 4,
+        "armor": 40
+      }
+    },
+    {
+      "Id": "potion.blend",
+      "NameKey": "item.potion.blend",
+      "Category": "Consumable",
+      "Rarity": "Rare",
+      "Price": 20,
+      "Weight": 0.25,
+      "Stackable": true,
+      "IconKey": "InventoryArt/14",
+      "ModelKey": "Atelier/CorkedFlask",
+      "Stats": {
+        "width": 1,
+        "height": 1,
+        "shelfSize": 1,
+        "maxStack": 4,
+        "supplier": false
+      }
+    },
+    {
+      "Id": "dagger",
+      "NameKey": "item.dagger",
+      "Category": "Weapon",
+      "Rarity": "Common",
+      "Price": 19,
+      "Weight": 2,
+      "Stackable": false,
+      "IconKey": "InventoryArt/15",
+      "ModelKey": "Atelier/Dagger",
+      "Stats": {
+        "width": 1,
+        "height": 2,
+        "shelfSize": 2,
+        "damage": 17,
+        "twoHanded": false,
+        "damageType": "Pierce",
+        "statusChance": 25
+      }
+    },
+    {
+      "Id": "club.hunter",
+      "NameKey": "item.club.hunter",
+      "Category": "Weapon",
+      "Rarity": "Common",
+      "Price": 16,
+      "Weight": 2,
+      "Stackable": false,
+      "IconKey": "InventoryArt/16",
+      "ModelKey": "Atelier/Club",
+      "Stats": {
+        "width": 1,
+        "height": 3,
+        "shelfSize": 3,
+        "damage": 21,
+        "twoHanded": false,
+        "damageType": "Blunt",
+        "statusChance": 22
+      }
+    },
+    {
+      "Id": "staff.shaman",
+      "NameKey": "item.staff.shaman",
+      "Category": "Weapon",
+      "Rarity": "Rare",
+      "Price": 33,
+      "Weight": 2,
+      "Stackable": false,
+      "IconKey": "InventoryArt/17",
+      "ModelKey": "Atelier/Staff",
+      "Stats": {
+        "width": 1,
+        "height": 5,
+        "shelfSize": 5,
+        "damage": 30,
+        "twoHanded": true,
+        "damageType": "Blunt",
+        "statusChance": 12
+      }
+    },
+    {
+      "Id": "fang.wolf",
+      "NameKey": "item.fang.wolf",
+      "Category": "Misc",
+      "Rarity": "Common",
+      "Price": 9,
+      "Weight": 0.25,
+      "Stackable": true,
+      "IconKey": "InventoryArt/18",
+      "ModelKey": "Atelier/WolfFang",
+      "Stats": {
+        "width": 1,
+        "height": 1,
+        "shelfSize": 1,
+        "maxStack": 4
+      }
+    },
+    {
+      "Id": "bow.hunter",
+      "NameKey": "item.bow.hunter",
+      "Category": "Weapon",
+      "Rarity": "Uncommon",
+      "Price": 36,
+      "Weight": 1.25,
+      "Stackable": false,
+      "IconKey": "InventoryArt/19",
+      "ModelKey": "Atelier/Bow",
+      "Stats": {
+        "width": 2,
+        "height": 4,
+        "shelfSize": 4,
+        "damage": 21,
+        "twoHanded": true,
+        "damageType": "Pierce",
+        "statusChance": 18,
+        "drawSeconds": 1.2
+      }
+    },
+    {
+      "Id": "bomb.fragmentation",
+      "NameKey": "item.bomb.fragmentation",
+      "Category": "Consumable",
+      "Rarity": "Common",
+      "Price": 16,
+      "Weight": 0.25,
+      "Stackable": true,
+      "IconKey": "InventoryArt/20",
+      "ModelKey": "Atelier/ShardBomb",
+      "Stats": {
+        "width": 1,
+        "height": 1,
+        "shelfSize": 1,
+        "maxStack": 4
+      }
+    },
+    {
+      "Id": "bomb.fire",
+      "NameKey": "item.bomb.fire",
+      "Category": "Consumable",
+      "Rarity": "Common",
+      "Price": 22,
+      "Weight": 0.25,
+      "Stackable": true,
+      "IconKey": "InventoryArt/21",
+      "ModelKey": "Atelier/FireBomb",
+      "Stats": {
+        "width": 1,
+        "height": 1,
+        "shelfSize": 1,
+        "maxStack": 4
+      }
+    },
+    {
+      "Id": "bomb.frost",
+      "NameKey": "item.bomb.frost",
+      "Category": "Consumable",
+      "Rarity": "Common",
+      "Price": 22,
+      "Weight": 0.25,
+      "Stackable": true,
+      "IconKey": "InventoryArt/22",
+      "ModelKey": "Atelier/FrostBomb",
+      "Stats": {
+        "width": 1,
+        "height": 1,
+        "shelfSize": 1,
+        "maxStack": 4
+      }
+    },
+    {
+      "Id": "bomb.gas",
+      "NameKey": "item.bomb.gas",
+      "Category": "Consumable",
+      "Rarity": "Common",
+      "Price": 19,
+      "Weight": 0.25,
+      "Stackable": true,
+      "IconKey": "InventoryArt/23",
+      "ModelKey": "Atelier/GasBomb",
+      "Stats": {
+        "width": 1,
+        "height": 1,
+        "shelfSize": 1,
+        "maxStack": 4
+      }
+    },
+    {
+      "Id": "ammo.arrow",
+      "NameKey": "item.ammo.arrow",
+      "Category": "Ammunition",
+      "Rarity": "Common",
+      "Price": 2,
+      "Weight": 0.05,
+      "Stackable": true,
+      "IconKey": "InventoryArt/24",
+      "ModelKey": "Atelier/Arrow",
+      "Stats": {
+        "width": 1,
+        "height": 2,
+        "shelfSize": 1,
+        "maxStack": 30,
+        "orderSize": 12
+      }
+    }
+  ]
+}

@@ -9,9 +9,9 @@ namespace DungeonsNShops
         private readonly Dictionary<(string, Item?), Material> paintedMaterials = new();
         private Shader enamel;
 
-        private Transform PlaceModel(Transform parent, string asset, Item? potion = null)
+        private Transform PlaceModel(Transform parent, string asset, Item? potion = null, GameObject prefab = null)
         {
-            if (!imported.TryGetValue(asset, out var prefab))
+            if (!prefab && !imported.TryGetValue(asset, out prefab))
                 imported[asset] = prefab = Resources.Load<GameObject>("Atelier/" + asset);
             if (!prefab) throw new System.InvalidOperationException("Missing model " + asset);
             string atlas = asset == "Shelf" ? "Workbench" : asset;

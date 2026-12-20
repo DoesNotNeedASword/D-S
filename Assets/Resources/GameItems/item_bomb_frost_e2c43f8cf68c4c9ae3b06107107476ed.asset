@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 26a8743a446a56d47bf06c61bbb253da, type: 3}
+  m_Name: item_bomb_frost_e2c43f8cf68c4c9ae3b06107107476ed
+  m_EditorClassIdentifier: Game.Items.Unity::Game.Items.Unity.ItemDefinition
+  data:
+    Id: bomb.frost
+    NameKey: item.bomb.frost
+    Category: 2
+    Rarity: 0
+    Price: 22
+    Weight: 0.25
+    Stackable: 1
+    IconKey: InventoryArt/22
+    ModelKey: Atelier/FrostBomb
+    Stats:
+    - Key: width
+      Value: 1
+    - Key: height
+      Value: 1
+    - Key: shelfSize
+      Value: 1
+    - Key: maxStack
+      Value: 4
+  icon: {fileID: 2800000, guid: 710e96f58c653234580aa52973781419, type: 3}
+  model: {fileID: 919132149155446097, guid: 788d6a0957801ef42a4ad2271c224f1a, type: 3}

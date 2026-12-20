@@ -97,7 +97,13 @@ namespace DungeonsNShops
             }
         }
 
-        public string ItemName(int item) => Text(Catalog.Valid(item) ? "item." + item : "hud.empty");
+        public string ItemName(int item)
+        {
+            if (!Catalog.Valid(item)) return Text("hud.empty");
+            var asset = Catalog.Get(item).Asset;
+            string value = Text(asset.NameKey);
+            return value == asset.NameKey ? asset.Id : value;
+        }
 
         public void Toggle()
         {

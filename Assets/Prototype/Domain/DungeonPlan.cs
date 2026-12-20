@@ -31,7 +31,9 @@ namespace DungeonsNShops
 
         [NonSerialized] private DungeonPlan plan;
 
-        internal DungeonPlan Plan => plan ??= new DungeonPlan(seed);
+        // Keep the roll stable when more workshop assets are installed between sessions.
+        public string[] bonusLoot;
+        internal DungeonPlan Plan => plan ??= new DungeonPlan(seed, bonusLoot);
 
         internal void ReusePlan(RaidState previous)
         {
@@ -107,7 +109,7 @@ namespace DungeonsNShops
         public IReadOnlyList<DungeonBuilding> Buildings => buildings;
         public int ResourceMask { get; private set; }
 
-        public DungeonPlan(int seed)
+        public DungeonPlan(int seed, string[] bonusLoot = null)
         {
             Legacy = seed == 0;
             if (Legacy)
@@ -128,6 +130,19 @@ namespace DungeonsNShops
             Carve(-8, 61, 8, 80);
             BuildWing(-1, DungeonCamp.Goblins);
             BuildWing(1, null);
+            // Append after fixed pickups so the existing bitmask keeps its meaning.
+            if (bonusLoot != null)
+            {
+                for (int i = 0; i < bonusLoot.Length && i < 3; i++)
+                {
+                    if (!Catalog.TryFind(bonusLoot[i], out int code))
+                        throw new InvalidOperationException("Missing raid loot " + bonusLoot[i]);
+                    var entrance = encounters[0].position;
+                    var wilds = encounters[4].position;
+                    pickups.Add(new DungeonPickup(entrance + new Vector3(-3, 0, 2 * i - 2), (Item)code, DungeonCamp.Goblins.Chest));
+                    pickups.Add(new DungeonPickup(wilds + new Vector3(2, 0, 2 * i - 2), (Item)code));
+                }
+            }
             encounters.Add((RaidSpecies.Guardian, new Vector3(0, 0, 72)));
         }
 

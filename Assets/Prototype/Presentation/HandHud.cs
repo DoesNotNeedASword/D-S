@@ -57,7 +57,7 @@ namespace DungeonsNShops
             ui.SetIcon(goodsIcon, box.count > 0 ? box.item : -1);
             goodsName.text = box.count > 0 ? T("box.goods", ItemName(box.item), box.count, box.Capacity) : T("box.empty");
             string detail = box.count == 0 ? T("box.available") :
-                box.item == (int)Item.Brew ? Effects(box.formula) :
+                PotionEffects.IsBottle(box.item) ? Effects(PotionEffects.Bottle(box.item, box.formula)) :
                 !box.coating.Empty ? T("item.coated", Effects(box.coating)) : T("box.same");
             if (box.Mixed && (player.HoldingCrate || target.Site == Site.Warehouse))
                 detail += "\n" + T("box.cycle", box.FrontCount, 1 + box.other.Count, keys.Display(Bind.Batch));

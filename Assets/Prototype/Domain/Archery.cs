@@ -4,7 +4,7 @@ namespace DungeonsNShops
 {
     internal static class Archery
     {
-        public const float FullDrawSeconds = 1.2f;
+        public static float FullDrawSeconds => Catalog.Get((int)Item.Bow).DrawSeconds;
         public const float ReloadSeconds = .45f;
         public const int ArcherLoot = 4;
         public const int MinPower = 7;

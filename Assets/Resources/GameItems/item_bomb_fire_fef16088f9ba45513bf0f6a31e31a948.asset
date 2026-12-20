@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 26a8743a446a56d47bf06c61bbb253da, type: 3}
+  m_Name: item_bomb_fire_fef16088f9ba45513bf0f6a31e31a948
+  m_EditorClassIdentifier: Game.Items.Unity::Game.Items.Unity.ItemDefinition
+  data:
+    Id: bomb.fire
+    NameKey: item.bomb.fire
+    Category: 2
+    Rarity: 0
+    Price: 22
+    Weight: 0.25
+    Stackable: 1
+    IconKey: InventoryArt/21
+    ModelKey: Atelier/FireBomb
+    Stats:
+    - Key: width
+      Value: 1
+    - Key: height
+      Value: 1
+    - Key: shelfSize
+      Value: 1
+    - Key: maxStack
+      Value: 4
+  icon: {fileID: 2800000, guid: 4a82e7d25e5307043bf2935cfc5f8dab, type: 3}
+  model: {fileID: 919132149155446097, guid: e018ac7e7cab459408fadb16e0661fbd, type: 3}

@@ -23,7 +23,7 @@ namespace DungeonsNShops
             for (int item = 0; item < Catalog.Count; item++)
             {
                 int value = Catalog.Get(item).BaseValue;
-                State.market[item] = value + Random.Range(-value / 10, value / 10 + 1);
+                State.market[item] = Mathf.Clamp(value + Random.Range(-value / 10, value / 10 + 1), 1, Money.MaxPrice);
             }
         }
 
@@ -195,7 +195,7 @@ namespace DungeonsNShops
                     break;
                 case ActionKind.Order:
                     if (!At(player, Site.Supplier)) return "error.reach";
-                    if (!Catalog.Valid(action.value) || action.value == (int)Item.Brew) return "error.stock";
+                    if (!Catalog.Valid(action.value) || !Catalog.Get(action.value).Supplier) return "error.stock";
                     if (State.deliveries.Count >= 8) return "error.capacity";
                     int cost = OrderCost(State, action.value);
                     if (State.money < cost) return "error.money";
@@ -462,7 +462,7 @@ namespace DungeonsNShops
         private static void RecordChoice(Customer buyer, CustomerNote note)
         {
             buyer.notes.Add(note);
-            Debug.Log($"[Market #{buyer.id}] {buyer.Profession} {note.reason} {(Item)note.item} at {note.price}, " +
+            Debug.Log($"[Market #{buyer.id}] {buyer.Profession} {note.reason} {Catalog.Id(note.item)} at {note.price}, " +
                       $"budget {buyer.budget}, main need {note.need}, class {note.classPercent}%, day {note.dayPercent}%, score {note.utility}");
         }
     }

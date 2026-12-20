@@ -1,0 +1,41 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 26a8743a446a56d47bf06c61bbb253da, type: 3}
+  m_Name: item_club_hunter_8d68327b9fd32556f92a76e219deecc6
+  m_EditorClassIdentifier: Game.Items.Unity::Game.Items.Unity.ItemDefinition
+  data:
+    Id: club.hunter
+    NameKey: item.club.hunter
+    Category: 0
+    Rarity: 0
+    Price: 16
+    Weight: 2
+    Stackable: 0
+    IconKey: InventoryArt/16
+    ModelKey: Atelier/Club
+    Stats:
+    - Key: width
+      Value: 1
+    - Key: height
+      Value: 3
+    - Key: shelfSize
+      Value: 3
+    - Key: damage
+      Value: 21
+    - Key: twoHanded
+      Value: false
+    - Key: damageType
+      Value: Blunt
+    - Key: statusChance
+      Value: 22
+  icon: {fileID: 2800000, guid: b90a2290d95a52a45a8023eb212c16e5, type: 3}
+  model: {fileID: 919132149155446097, guid: 44b52d9d8546db64ea121ddab936e0df, type: 3}

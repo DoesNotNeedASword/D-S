@@ -1,0 +1,41 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 26a8743a446a56d47bf06c61bbb253da, type: 3}
+  m_Name: item_sword_long_91e85cb596b53b5be2a739864aa2107e
+  m_EditorClassIdentifier: Game.Items.Unity::Game.Items.Unity.ItemDefinition
+  data:
+    Id: sword.long
+    NameKey: item.sword.long
+    Category: 0
+    Rarity: 0
+    Price: 24
+    Weight: 2
+    Stackable: 0
+    IconKey: InventoryArt/2
+    ModelKey: Atelier/Longsword
+    Stats:
+    - Key: width
+      Value: 1
+    - Key: height
+      Value: 4
+    - Key: shelfSize
+      Value: 4
+    - Key: damage
+      Value: 24
+    - Key: twoHanded
+      Value: false
+    - Key: damageType
+      Value: Slash
+    - Key: statusChance
+      Value: 20
+  icon: {fileID: 2800000, guid: ff5d182ad7f951e4c8498f7527b349d1, type: 3}
+  model: {fileID: 919132149155446097, guid: b697f664f7d020f47a3912a576953c3b, type: 3}

@@ -437,7 +437,7 @@ namespace DungeonsNShops
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or SocketException)
             {
                 Debug.LogWarning(ex.Message);
-                menuError = "network.startFailed";
+                menuError = ex is MissingItemException ? "network.missingItem" : "network.startFailed";
                 Show(party ? ScreenMode.Party : ScreenMode.Menu);
             }
         }

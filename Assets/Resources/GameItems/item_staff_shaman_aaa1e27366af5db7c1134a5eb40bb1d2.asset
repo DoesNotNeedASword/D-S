@@ -1,0 +1,41 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 26a8743a446a56d47bf06c61bbb253da, type: 3}
+  m_Name: item_staff_shaman_aaa1e27366af5db7c1134a5eb40bb1d2
+  m_EditorClassIdentifier: Game.Items.Unity::Game.Items.Unity.ItemDefinition
+  data:
+    Id: staff.shaman
+    NameKey: item.staff.shaman
+    Category: 0
+    Rarity: 2
+    Price: 33
+    Weight: 2
+    Stackable: 0
+    IconKey: InventoryArt/17
+    ModelKey: Atelier/Staff
+    Stats:
+    - Key: width
+      Value: 1
+    - Key: height
+      Value: 5
+    - Key: shelfSize
+      Value: 5
+    - Key: damage
+      Value: 30
+    - Key: twoHanded
+      Value: true
+    - Key: damageType
+      Value: Blunt
+    - Key: statusChance
+      Value: 12
+  icon: {fileID: 2800000, guid: fe9beb741e79c7345bc2b44109e30c84, type: 3}
+  model: {fileID: 919132149155446097, guid: be6d329905cde8c4ab0d761134029fc8, type: 3}

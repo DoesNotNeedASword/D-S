@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 26a8743a446a56d47bf06c61bbb253da, type: 3}
+  m_Name: item_bomb_fragmentation_ed686c0667f68bb747c99256c1af06f0
+  m_EditorClassIdentifier: Game.Items.Unity::Game.Items.Unity.ItemDefinition
+  data:
+    Id: bomb.fragmentation
+    NameKey: item.bomb.fragmentation
+    Category: 2
+    Rarity: 0
+    Price: 16
+    Weight: 0.25
+    Stackable: 1
+    IconKey: InventoryArt/20
+    ModelKey: Atelier/ShardBomb
+    Stats:
+    - Key: width
+      Value: 1
+    - Key: height
+      Value: 1
+    - Key: shelfSize
+      Value: 1
+    - Key: maxStack
+      Value: 4
+  icon: {fileID: 2800000, guid: 196ea38138f66154aa3ec1d965b3c837, type: 3}
+  model: {fileID: 919132149155446097, guid: e948cc4db45982c49a1009f8f14572d5, type: 3}

@@ -120,7 +120,7 @@ namespace DungeonsNShops
                     if (!origin) continue;
                     Position(footprints[i], i, InventoryLayout.Size(item));
                     ui.SetIcon(packIcons[i], item, inBackpack: true);
-                    itemTitles[i].text = stack.count > 1 ? "×" + stack.count : "";
+                    itemTitles[i].text = !Catalog.Get(item).Asset.Icon ? title : stack.count > 1 ? "×" + stack.count : "";
                     continue;
                 }
                 bool armor = i >= InventoryLayout.ArmorStart;

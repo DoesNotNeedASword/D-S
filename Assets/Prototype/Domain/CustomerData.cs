@@ -57,13 +57,18 @@ namespace DungeonsNShops
             return day;
         }
 
-        public int Quantity(Item item) => item == Item.Arrow ? 12 : news switch
+        public int Quantity(Item item)
         {
-            MarketEvent.Dragon when item is Item.Coat or Item.Ember => 4,
-            MarketEvent.Tournament when IsArmament(item) => 4,
-            MarketEvent.Caravan when item is Item.Ore or Item.Herb => 8,
-            _ => GameWorld.OrderSize
-        };
+            int size = Catalog.Get((int)item).OrderSize;
+            if (size > 0) return size;
+            return news switch
+            {
+                MarketEvent.Dragon when item is Item.Coat or Item.Ember => 4,
+                MarketEvent.Tournament when IsArmament(item) => 4,
+                MarketEvent.Caravan when item is Item.Ore or Item.Herb => 8,
+                _ => GameWorld.OrderSize
+            };
+        }
 
         public int GoodsDemand(Item item) => news switch
         {
@@ -73,6 +78,6 @@ namespace DungeonsNShops
         };
 
         private static bool IsArmament(Item item) =>
-            item is Item.Bow or Item.Blade or Item.Greatblade or Item.Shield or Item.Helm or Item.Club or Item.Dagger;
+            Catalog.Get((int)item).Asset.Category is Game.Items.Core.ItemCategory.Weapon or Game.Items.Core.ItemCategory.Armor;
     }
 }

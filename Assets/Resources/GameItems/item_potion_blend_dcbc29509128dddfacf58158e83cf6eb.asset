@@ -1,0 +1,37 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 26a8743a446a56d47bf06c61bbb253da, type: 3}
+  m_Name: item_potion_blend_dcbc29509128dddfacf58158e83cf6eb
+  m_EditorClassIdentifier: Game.Items.Unity::Game.Items.Unity.ItemDefinition
+  data:
+    Id: potion.blend
+    NameKey: item.potion.blend
+    Category: 2
+    Rarity: 2
+    Price: 20
+    Weight: 0.25
+    Stackable: 1
+    IconKey: InventoryArt/14
+    ModelKey: Atelier/CorkedFlask
+    Stats:
+    - Key: width
+      Value: 1
+    - Key: height
+      Value: 1
+    - Key: shelfSize
+      Value: 1
+    - Key: maxStack
+      Value: 4
+    - Key: supplier
+      Value: false
+  icon: {fileID: 2800000, guid: 17acabe574ba04b41adf31b56912b544, type: 3}
+  model: {fileID: 919132149155446097, guid: 5eee43a0f56ce7f47939757399a4e1ce, type: 3}

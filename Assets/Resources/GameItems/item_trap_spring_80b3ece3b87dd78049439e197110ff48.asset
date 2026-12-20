@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 26a8743a446a56d47bf06c61bbb253da, type: 3}
+  m_Name: item_trap_spring_80b3ece3b87dd78049439e197110ff48
+  m_EditorClassIdentifier: Game.Items.Unity::Game.Items.Unity.ItemDefinition
+  data:
+    Id: trap.spring
+    NameKey: item.trap.spring
+    Category: 2
+    Rarity: 0
+    Price: 12
+    Weight: 0.25
+    Stackable: 1
+    IconKey: InventoryArt/5
+    ModelKey: Atelier/SpringTrap
+    Stats:
+    - Key: width
+      Value: 2
+    - Key: height
+      Value: 2
+    - Key: shelfSize
+      Value: 2
+    - Key: maxStack
+      Value: 4
+  icon: {fileID: 2800000, guid: cb7ffc5df06862449aa170b0062e13d2, type: 3}
+  model: {fileID: 919132149155446097, guid: 9aca6e02cf5a0f34ea9dc6f28f782d35, type: 3}

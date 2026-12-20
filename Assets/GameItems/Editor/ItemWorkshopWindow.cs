@@ -67,8 +67,11 @@ namespace Game.Items.Editor
                 if (picked) folder = Path.GetDirectoryName(AssetDatabase.GetAssetPath(picked)).Replace('\\', '/');
             }
             EditorGUI.BeginChangeCheck();
+            string previousId = form.Id;
             using (new EditorGUI.DisabledScope(selected != null))
                 form.Id = EditorGUILayout.TextField("Id", form.Id ?? "");
+            if (previousId != form.Id && (string.IsNullOrWhiteSpace(form.NameKey) || form.NameKey == "item." + previousId))
+                form.NameKey = "item." + form.Id.Trim();
             form.NameKey = EditorGUILayout.TextField("Ключ названия", form.NameKey ?? "");
             form.Category = (ItemCategory)EditorGUILayout.EnumPopup("Категория", form.Category);
             form.Rarity = (ItemRarity)EditorGUILayout.EnumPopup("Редкость", form.Rarity);

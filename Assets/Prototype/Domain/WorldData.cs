@@ -23,49 +23,6 @@ namespace DungeonsNShops
         ReleaseBow, CancelDraw, DepositItem, NextBatch
     }
 
-    public readonly struct ItemDefinition
-    {
-        public readonly int BaseValue;
-        public readonly int Damage;
-        public readonly bool TwoHanded;
-        public readonly int ShelfSize;
-
-        public ItemDefinition(int value, int damage = 0, bool twoHanded = false, int shelfSize = 1)
-        {
-            BaseValue = value;
-            Damage = damage;
-            TwoHanded = twoHanded;
-            ShelfSize = shelfSize;
-        }
-    }
-
-    public static class Catalog
-    {
-        private static readonly ItemDefinition[] Items =
-        {
-            new(14), new(6), new(24, 24, shelfSize: 4), new(18, shelfSize: 3), new(25, shelfSize: 3),
-            new(12, shelfSize: 2), new(42, 38, true, 6), new(10), new(36), new(24),
-            new(16, shelfSize: 2), new(21, shelfSize: 3), new(19, shelfSize: 2), new(26), new(20),
-            new(19, 17, shelfSize: 2), new(16, 21, shelfSize: 3), new(33, 30, true, 5), new(9),
-            new(36, 21, true, 4), new(16), new(22), new(22), new(19), new(2)
-        };
-
-        public const int Count = (int)Item.Arrow + 1;
-        public static bool CanUse(int item) => PotionEffects.IsBottle(item) || IsBomb(item) || item == (int)Item.Trap;
-        public static bool IsBomb(int item) => item is >= (int)Item.ShardBomb and <= (int)Item.GasBomb;
-        public static bool Valid(int item) => item >= 0 && item < Count;
-        public static ItemDefinition Get(int item) => Items[item];
-        public static bool IsIngredient(int item) => item is (int)Item.Herb or (int)Item.Ore or (int)Item.Ember;
-        public static int ArmorPosition(int item) => (Item)item switch
-        {
-            Item.Boots => (int)ArmorSlot.Feet,
-            Item.Leggings => (int)ArmorSlot.Legs,
-            Item.Coat => (int)ArmorSlot.Torso,
-            Item.Helm => (int)ArmorSlot.Head,
-            _ => -1
-        };
-    }
-
     [Serializable]
     public sealed class Balance
     {
@@ -247,7 +204,7 @@ namespace DungeonsNShops
     [Serializable]
     public sealed partial class WorldState
     {
-        public const int CurrentVersion = 11;
+        public const int CurrentVersion = 12;
         public int version = CurrentVersion;
         public int day = 1, money = 120, debt = 50, arrears, lastTax, lastPayment, nextId = 1;
         public DayPhase phase;

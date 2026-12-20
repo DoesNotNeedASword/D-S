@@ -33,7 +33,14 @@ namespace DungeonsNShops
             if (!Catalog.Valid(item)) return;
             bool tall = inBackpack && Catalog.Get(item).Damage > 0;
             var cache = tall ? tallIcons : icons;
-            var texture = cache[item] ??= Resources.Load<Texture2D>("InventoryArt/" + item + (tall ? "_tall" : ""));
+            var entry = Catalog.Get(item);
+            if (!cache[item])
+            {
+                var vertical = tall && !string.IsNullOrEmpty(entry.IconKey) && !entry.IconKey.StartsWith("Assets/", StringComparison.Ordinal)
+                    ? Resources.Load<Texture2D>(entry.IconKey + "_tall") : null;
+                cache[item] = vertical ? vertical : entry.Asset.Icon ? entry.Asset.Icon : Texture2D.grayTexture;
+            }
+            var texture = cache[item];
             if (image.texture == texture) return;
             image.texture = texture;
             image.GetComponent<AspectRatioFitter>().aspectRatio = texture.width / (float)texture.height;

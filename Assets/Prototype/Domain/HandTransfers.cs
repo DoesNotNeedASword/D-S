@@ -17,7 +17,7 @@ namespace DungeonsNShops
         // therefore needs no conversion, and cycling doesn't change the weight of a box.
         public PotionEffects coating;
         public List<CrateBatch> other = new();
-        public int Capacity => item == (int)Item.Arrow ? InventoryLayout.ArrowStack : 12;
+        public int Capacity => item == (int)Item.Arrow ? Catalog.Get(item).StackLimit : 12;
         public int FrontCount
         {
             get

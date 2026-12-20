@@ -276,6 +276,16 @@
       "en": "Connection lost. You can join again."
     },
     {
+      "key": "network.missingItem",
+      "ru": "Верните удалённый предмет в каталог. Его Id указан в журнале Unity.",
+      "en": "Restore the missing item in the catalog. See the Unity log for its Id."
+    },
+    {
+      "key": "network.catalog",
+      "ru": "Каталоги предметов различаются. Установите одинаковые предметы и характеристики.",
+      "en": "Item catalogs differ. Install matching items and stats."
+    },
+    {
       "key": "network.full",
       "ru": "Этот мир занят или сохранён за другим гостем.",
       "en": "This world is full or reserved for another guest."
@@ -426,52 +436,52 @@
       "en": "Shop decoration"
     },
     {
-      "key": "item.0",
+      "key": "item.potion.health",
       "ru": "Зелье",
       "en": "Tonic"
     },
     {
-      "key": "item.1",
+      "key": "item.herb",
       "ru": "Трава",
       "en": "Herb"
     },
     {
-      "key": "item.2",
+      "key": "item.sword.long",
       "ru": "Меч",
       "en": "Blade"
     },
     {
-      "key": "item.3",
+      "key": "item.shield.kite",
       "ru": "Щит",
       "en": "Shield"
     },
     {
-      "key": "item.4",
+      "key": "item.coat.fireproof",
       "ru": "Огнестойкий плащ",
       "en": "Fireproof coat"
     },
     {
-      "key": "item.5",
+      "key": "item.trap.spring",
       "ru": "Ловушка",
       "en": "Trap"
     },
     {
-      "key": "item.6",
+      "key": "item.sword.great",
       "ru": "Двуручный меч",
       "en": "Greatblade"
     },
     {
-      "key": "item.7",
+      "key": "item.ore.iron",
       "ru": "Руда",
       "en": "Ore"
     },
     {
-      "key": "item.8",
+      "key": "item.ember.guardian",
       "ru": "Уголь стража",
       "en": "Guardian ember"
     },
     {
-      "key": "item.9",
+      "key": "item.potion.focus",
       "ru": "Зелье бодрости",
       "en": "Focus tonic"
     },
@@ -891,17 +901,17 @@
       "en": "Focus tonic brewed. The crate is in the warehouse."
     },
     {
-      "key": "item.10",
+      "key": "item.boots.travel",
       "ru": "Походные сапоги",
       "en": "Travel boots"
     },
     {
-      "key": "item.11",
+      "key": "item.leggings.quilted",
       "ru": "Стёганые поножи",
       "en": "Quilted leggings"
     },
     {
-      "key": "item.12",
+      "key": "item.helm.iron",
       "ru": "Железный шлем",
       "en": "Iron helmet"
     },
@@ -941,7 +951,7 @@
       "en": "Grab the spoon and move it in circles · Stirred {0:0.0} s · Target {1:0.0}–{2:0.0} s"
     },
     {
-      "key": "item.13",
+      "key": "item.potion.ward",
       "ru": "Зелье защиты",
       "en": "Ward potion"
     },
@@ -1051,7 +1061,7 @@
       "en": "Set down the crate first."
     },
     {
-      "key": "item.14",
+      "key": "item.potion.blend",
       "ru": "Алхимическая смесь",
       "en": "Alchemical blend"
     },
@@ -1136,22 +1146,22 @@
       "en": "Fire resistance {0} s"
     },
     {
-      "key": "item.15",
+      "key": "item.dagger",
       "ru": "Кинжал",
       "en": "Dagger"
     },
     {
-      "key": "item.16",
+      "key": "item.club.hunter",
       "ru": "Дубина охотника",
       "en": "Hunter’s club"
     },
     {
-      "key": "item.17",
+      "key": "item.staff.shaman",
       "ru": "Посох шамана",
       "en": "Shaman’s staff"
     },
     {
-      "key": "item.18",
+      "key": "item.fang.wolf",
       "ru": "Волчий клык",
       "en": "Wolf fang"
     },
@@ -1181,27 +1191,27 @@
       "en": "You can open the gate at any time"
     },
     {
-      "key": "item.19",
+      "key": "item.bow.hunter",
       "ru": "Лук",
       "en": "Bow"
     },
     {
-      "key": "item.20",
+      "key": "item.bomb.fragmentation",
       "ru": "Осколочная",
       "en": "Frag bomb"
     },
     {
-      "key": "item.21",
+      "key": "item.bomb.fire",
       "ru": "Зажигательная",
       "en": "Fire bomb"
     },
     {
-      "key": "item.22",
+      "key": "item.bomb.frost",
       "ru": "Ледяная",
       "en": "Frost bomb"
     },
     {
-      "key": "item.23",
+      "key": "item.bomb.gas",
       "ru": "Газовая",
       "en": "Gas bomb"
     },
@@ -1346,7 +1356,7 @@
       "en": "Wait until you can act again."
     },
     {
-      "key": "item.24",
+      "key": "item.ammo.arrow",
       "ru": "Стрела",
       "en": "Arrow"
     },

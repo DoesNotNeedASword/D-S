@@ -108,7 +108,7 @@ namespace DungeonsNShops
                     foreach (Ingredient existing in pieces)
                         Physics.IgnoreCollision(collider, existing.body.GetComponent<Collider>());
                     Rigidbody body = item.AddComponent<Rigidbody>();
-                    body.mass = state.item == (int)Item.Herb ? 0.28f : state.item == (int)Item.Ore ? 0.66f : 0.46f;
+                    body.mass = Mathf.Clamp(Catalog.Get(state.item).Asset.Weight, .1f, 2f);
                     body.interpolation = RigidbodyInterpolation.Interpolate;
                     body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
                     body.constraints = RigidbodyConstraints.FreezeRotation;

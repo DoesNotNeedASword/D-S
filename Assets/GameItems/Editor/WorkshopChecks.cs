@@ -34,6 +34,7 @@ namespace Game.Items.Editor
             {
                 CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("ru-RU");
                 var pipeline = new ItemImportPipeline();
+                CheckCatalogExamples(pipeline, folder);
                 var json = new JsonItemSourceReader();
                 var xlsx = new XlsxItemSourceReader("FallbackTest");
                 var source = File.ReadAllText("Docs/Items/items.json");
@@ -43,7 +44,7 @@ namespace Game.Items.Editor
                 using var workbook = new FileStream("Docs/Items/items.xlsx", FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
                 var sheet = xlsx.Read(workbook);
                 Check(sheet.Warnings.Count == 1 && sheet.Rows.Count == 2 && sheet.Rows[0].Item.Weight == 1.25f &&
-                    sheet.Rows[1].Item.Stackable && sheet.Rows[1].Item.Stats.Single().Value == "30", "XLSX fallback, flags and weights");
+                    sheet.Rows[1].Item.Stackable && sheet.Rows[1].Item.Stats.Single(x => x.Key == "maxStack").Value == "30", "XLSX fallback, flags and weights");
                 CheckBrokenRow(pipeline);
                 ImportReport Import(ItemBatch input, bool preview = false) =>
                     pipeline.Run(input, new AssetDatabaseItemSink(folder), preview);
@@ -101,7 +102,7 @@ namespace Game.Items.Editor
                     using var bytes = Bytes(text);
                     return pipeline.Run(json, bytes, sink, false);
                 }
-                const string valid = "{\"Id\":\"x\",\"Category\":\"Misc\",\"Rarity\":\"Rare\",\"NameKey\":\"item.1\"}";
+                const string valid = "{\"Id\":\"x\",\"Category\":\"Misc\",\"Rarity\":\"Rare\",\"NameKey\":\"item.herb\"}";
                 var array = Raw("[null," + valid.Replace("Rare", "12") + "," + valid + "]");
                 Check(array.Created == 1 && array.Skipped == 2, "array and row errors — " + string.Join(" | ", array.Errors));
                 Check(Raw(source.Replace("\"schemaVersion\": 1", "\"schemaVersion\": 12")).Errors.Count > 0, "unknown version");
@@ -116,6 +117,29 @@ namespace Game.Items.Editor
         }
 
         private static MemoryStream Bytes(string text) => new(Encoding.UTF8.GetBytes(text), false);
+
+        private static void CheckCatalogExamples(ItemImportPipeline pipeline, string folder)
+        {
+            using var json = File.OpenRead("Docs/Items/catalog.json");
+            using var book = File.OpenRead("Docs/Items/catalog.xlsx");
+            var source = new JsonItemSourceReader().Read(json);
+            var sheet = new XlsxItemSourceReader().Read(book);
+            foreach (var batch in new[] { source, sheet })
+            {
+                var report = pipeline.Run(batch, new AssetDatabaseItemSink(folder));
+                Check(report.Created == 25 && report.Skipped == 0, "stock catalog — " + string.Join(" | ", report.Errors));
+            }
+            foreach (var row in source.Rows)
+            {
+                var a = row.Item;
+                var b = sheet.Rows.Single(r => r.Item.Id == a.Id).Item;
+                Check(b.NameKey == "item." + b.Id && b.NameKey == a.NameKey && b.Price == a.Price &&
+                    b.Weight == a.Weight && b.Stackable == a.Stackable && b.Rarity == a.Rarity &&
+                    b.Category == a.Category && b.ModelKey == a.ModelKey && b.IconKey == a.IconKey &&
+                    b.Stats.Count == a.Stats.Count && a.Stats.All(stat =>
+                        b.Stats.Any(other => other.Key == stat.Key && other.Value == stat.Value)), "catalog parity " + a.Id);
+            }
+        }
 
         private static void CheckBrokenRow(ItemImportPipeline pipeline)
         {

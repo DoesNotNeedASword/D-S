@@ -96,37 +96,29 @@ namespace DungeonsNShops
 
         public void ItemModel(Transform parent, Item item)
         {
-            switch (item)
+            var entry = Catalog.Get((int)item);
+            var prefab = entry.Asset.Model;
+            Transform art;
+            // Atelier OBJ meshes use custom atlases. External prefabs keep their authored materials.
+            if (prefab && (entry.ModelKey.StartsWith("Atelier/") || entry.ModelKey.Contains("/Resources/Atelier/"))
+                && Resources.Load<Texture2D>("Atelier/Maps/" + prefab.name))
             {
-                case Item.Tonic:
-                case Item.Focus:
-                case Item.Ward:
-                case Item.Brew:
-                    PlaceModel(parent, "CorkedFlask", item);
-                    break;
-                case Item.Arrow:
-                case Item.Bow:
-                case Item.Blade:
-                case Item.Greatblade:
-                case Item.Club:
-                case Item.Staff:
-                case Item.Dagger:
-                    PlaceModel(parent, item == Item.Blade ? "Longsword" : item.ToString()).localRotation = Quaternion.Euler(0, 0, -90);
-                    break;
-                case Item.Shield:
-                    PlaceModel(parent, "KiteShield").localRotation = Quaternion.Euler(90, 0, 0);
-                    break;
-                default:
-                    string asset = item switch
-                    {
-                        Item.ShardBomb or Item.GasBomb or Item.FireBomb or Item.FrostBomb => item.ToString(),
-                        Item.Fang => "WolfFang", Item.Herb => "HerbalBundle", Item.Helm => "VisoredHelm", Item.Ore => "IronOre",
-                        Item.Ember => "CoalHeart", Item.Trap => "SpringTrap", Item.Coat => "FieldCoat",
-                        Item.Boots => "Boots", Item.Leggings => "Breeches", _ => throw new System.ArgumentOutOfRangeException(nameof(item))
-                    };
-                    PlaceModel(parent, asset);
-                    break;
+                art = PlaceModel(parent, prefab.name, PotionEffects.IsBottle((int)item) ? item : null, prefab);
             }
+            else if (prefab && prefab.GetComponentInChildren<MeshFilter>()?.sharedMesh != null &&
+                prefab.GetComponentInChildren<MeshRenderer>() != null)
+            {
+                art = Object.Instantiate(prefab, parent, false).transform;
+                foreach (var collider in art.GetComponentsInChildren<Collider>()) collider.enabled = false;
+                foreach (var body in art.GetComponentsInChildren<Rigidbody>()) body.isKinematic = true;
+            }
+            else
+            {
+                art = PlaceModel(parent, "CargoBox");
+                art.localScale = Vector3.one * .55f;
+            }
+            if (entry.Damage > 0 || item == Item.Arrow) art.localRotation = Quaternion.Euler(0, 0, -90);
+            else if (item == Item.Shield) art.localRotation = Quaternion.Euler(90, 0, 0);
         }
 
         public GameObject Tool(Transform parent, string name, Vector3 position, string asset)

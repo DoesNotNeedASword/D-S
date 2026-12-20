@@ -43,12 +43,8 @@ namespace DungeonsNShops
                 return socket;
             }
 
-            for (int item = 0; item < Catalog.Count; item++)
-            {
-                if (Catalog.Get(item).Damage <= 0) continue;
-                weapons[item] = Mount((Item)item, item == (int)Item.Greatblade ? 1.19f : .85f);
-                weapons[item].gameObject.SetActive(false);
-            }
+            weapons[(int)Item.Bow] = Mount(Item.Bow, .85f);
+            weapons[(int)Item.Bow].gameObject.SetActive(false);
             stringView = new CharacterMotion.Bowstring(weapons[(int)Item.Bow]);
             arrow = models.Prop(model, "Arrow");
             arrow.localScale = Vector3.one * .86f;
@@ -78,11 +74,16 @@ namespace DungeonsNShops
             bool heavy = weapon >= 0 && Catalog.Get(weapon).TwoHanded;
             bool goods = player.selected >= 2 && player.Main >= 0;
             int visual = goods ? player.Main : weapon;
-            if (!weapons.TryGetValue(visual, out var blade) && goods)
+            if (!weapons.TryGetValue(visual, out var blade) && visual >= 0)
             {
                 blade = weapons[visual] = new GameObject("Selected goods").transform;
                 blade.SetParent(model, false);
-                art.HeldGoods(blade, (Item)visual);
+                if (goods) art.HeldGoods(blade, (Item)visual);
+                else
+                {
+                    blade.localScale = Vector3.one * (visual == (int)Item.Greatblade ? 1.19f : .85f);
+                    art.ItemModel(blade, (Item)visual);
+                }
             }
             arrow.gameObject.SetActive(weapon == (int)Item.Bow && player.reload < .22f && player.Count((int)Item.Arrow) > 0);
             if (held != blade)

@@ -29,7 +29,7 @@ namespace DungeonsNShops
                 Demand = weight > 0 ? Mathf.RoundToInt(sum / (float)weight) : 50;
             }
 
-            Lot = item == Item.Brew ? 0 : day.Quantity(item);
+            Lot = Catalog.Get(line.item).Supplier ? day.Quantity(item) : 0;
             int displayed = 0;
             foreach (var stock in world.shelf.stock)
                 if (stock.item == line.item && stock.formula.Equals(line.formula) && stock.coating.Equals(line.coating)) displayed += stock.count;

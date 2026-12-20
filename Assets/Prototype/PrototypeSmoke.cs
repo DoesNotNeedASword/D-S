@@ -432,6 +432,19 @@ namespace DungeonsNShops
                 {
                     Check(runtime.State.warehouse.Single(b => b.rackSlot == 22).formula.health == -12, "cycle formula via input");
                     if (Application.isBatchMode) Capture("MixedCrate");
+                    simulatedInput.aim = AimStation(runtime.LocalPlayer, Site.Supplier);
+                    simulatedInput.next = Bind.Interact;
+                    holdUntil = EditorApplication.timeSinceStartup + .5;
+                    stage++;
+                }
+                else if (stage == 116 && HasButton("panel.close") && EditorApplication.timeSinceStartup > holdUntil)
+                {
+                    var offers = UnityEngine.Object.FindObjectsByType<UnityEngine.UI.RawImage>()
+                        .Where(image => image.transform.parent.parent.name == "Product").ToArray();
+                    int expected = Enumerable.Range(0, Catalog.Count).Count(code => Catalog.Get(code).Supplier);
+                    Check(offers.Length == expected && offers.All(image => image.texture != null), "supplier catalog icons");
+                    if (Application.isBatchMode) Capture("CatalogSupplier");
+                    FindButton("panel.close").onClick.Invoke();
                     PlayerState player = runtime.LocalPlayer;
                     simulatedInput.slot = 0;
                     // Real pickup input with two different formulas on the same bench.
@@ -642,6 +655,7 @@ namespace DungeonsNShops
 
         private static void Domain()
         {
+            CatalogChecks.Run();
             CustomerChecks.Run();
             RaidChecks.Run();
             CombatChecks.Run();

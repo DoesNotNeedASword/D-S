@@ -1,0 +1,43 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 26a8743a446a56d47bf06c61bbb253da, type: 3}
+  m_Name: item_bow_hunter_8cf51f0c78ba93b4cf8672424d7532d3
+  m_EditorClassIdentifier: Game.Items.Unity::Game.Items.Unity.ItemDefinition
+  data:
+    Id: bow.hunter
+    NameKey: item.bow.hunter
+    Category: 0
+    Rarity: 1
+    Price: 36
+    Weight: 1.25
+    Stackable: 0
+    IconKey: InventoryArt/19
+    ModelKey: Atelier/Bow
+    Stats:
+    - Key: width
+      Value: 2
+    - Key: height
+      Value: 4
+    - Key: shelfSize
+      Value: 4
+    - Key: damage
+      Value: 21
+    - Key: twoHanded
+      Value: true
+    - Key: damageType
+      Value: Pierce
+    - Key: statusChance
+      Value: 18
+    - Key: drawSeconds
+      Value: 1.2
+  icon: {fileID: 2800000, guid: 21276e28e65bde04eaae64561762da6e, type: 3}
+  model: {fileID: 919132149155446097, guid: 1622c47082e915c47abf999b63507721, type: 3}

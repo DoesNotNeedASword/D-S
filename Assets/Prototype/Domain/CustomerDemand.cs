@@ -46,7 +46,13 @@ namespace DungeonsNShops
             (BuyerClass.Rogue, Item.Arrow or Item.Bow or Item.GasBomb or Item.ShardBomb or Item.Dagger or Item.Trap or Item.Fang or Item.Boots) => 155,
             (_, Item.Coat or Item.Blade) => 90,
             (_, Item.Staff or Item.Greatblade or Item.Helm or Item.Trap) => 45,
-            _ => 75
+            _ => (role, Catalog.Get((int)item).Asset.Category) switch
+            {
+                (BuyerClass.Warrior, Game.Items.Core.ItemCategory.Weapon or Game.Items.Core.ItemCategory.Armor) => 125,
+                (BuyerClass.Mage, Game.Items.Core.ItemCategory.Ingredient) => 125,
+                (BuyerClass.Rogue, Game.Items.Core.ItemCategory.Ammunition) => 125,
+                _ => 75
+            }
         };
 
         private static float BottleDemand(BuyerClass role, MarketDay day, PotionEffects potion, CustomerNote note)
