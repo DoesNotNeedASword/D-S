@@ -216,6 +216,7 @@ namespace DungeonsNShops
             {
                 if (packet.kind == PacketKind.Rejected) Fail("network.full");
                 if (packet.kind != PacketKind.Snapshot || packet.state == null) return;
+                packet.state.raid?.ReusePlan(State?.raid);
                 State = packet.state;
                 if (LocalPlayer == null) { Fail("network.disconnected"); return; }
                 operation = Math.Max(operation, LocalPlayer.lastOperation);

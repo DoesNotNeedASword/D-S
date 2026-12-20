@@ -14,9 +14,12 @@ namespace DungeonsNShops
 
         public Localization()
         {
-            TextAsset asset = Resources.Load<TextAsset>("PrototypeStrings");
-            foreach (Entry entry in JsonUtility.FromJson<Table>(asset.text).entries)
-                entries.Add(entry.key, entry);
+            foreach (string table in new[] { "PrototypeStrings", "MarketStrings" })
+            {
+                TextAsset asset = Resources.Load<TextAsset>(table);
+                foreach (Entry entry in JsonUtility.FromJson<Table>(asset.text).entries)
+                    entries.Add(entry.key, entry);
+            }
         }
 
         public string Text(string key, params object[] values)

@@ -5,7 +5,7 @@ using UnityEngine.InputSystem;
 
 namespace DungeonsNShops
 {
-    internal sealed class Blockout
+    internal sealed partial class Blockout
     {
         private static readonly Color Stone = new(0.19f, 0.23f, 0.29f);
         private static readonly Color Wood = new(0.36f, 0.24f, 0.17f);
@@ -15,14 +15,13 @@ namespace DungeonsNShops
         private static readonly Color Threat = new(0.86f, 0.24f, 0.23f);
         private readonly Camera camera;
         private readonly Transform shop, raid, craft;
-        private readonly GameObject customer, remote, gate, decoration, cache, heldCrate, sign;
+        private readonly GameObject customer, remote, decoration, heldCrate, sign;
         private readonly TextMesh signLabel;
         private Localization language;
         private readonly PartnerOutfit equipment;
         private int lastArchetype = -1;
-        private readonly GameObject[] veins = new GameObject[GameWorld.VeinCount];
         private readonly GameObject[] traps = new GameObject[12];
-        private readonly List<GameObject> enemies = new(), loot = new(), stock = new(), crates = new(), payments = new();
+        private readonly List<GameObject> brews = new(), stock = new(), crates = new(), payments = new();
         private readonly Dictionary<int, GameObject> looseCrates = new();
         private readonly List<int> removedCrates = new();
         private readonly Dictionary<Site, TextMesh> labels = new();
@@ -34,11 +33,11 @@ namespace DungeonsNShops
         private readonly Dictionary<GameObject, CharacterMotion> rigged = new();
         private readonly List<GameObject> serviceActors = new();
         private readonly Transform rightHand, leftHand;
-        private GameObject sword, greatsword;
+        private readonly Dictionary<Item, GameObject> handWeapons = new();
+        private GameObject heldWeapon;
         private float shieldRaise;
         private Vector3 cameraPosition;
         private bool teleport = true;
-        private int raidId;
         private Zone lastZone;
         private DayPhase displayedPhase = (DayPhase)(-1);
 
@@ -71,17 +70,9 @@ namespace DungeonsNShops
             customer = Actor(shop, "Customer", Gold);
             remote = Actor(root, "Partner", Blue);
             equipment = new PartnerOutfit(rigged[remote], models);
-            gate = Box(raid, "Boss barrier", Map.BossGate + Vector3.up * 2, new Vector3(12, 4, 0.45f), Threat);
-            cache = Box(raid, "Fireproof coat", Map.Cache + Vector3.up * 0.38f, new Vector3(0.95f, 0.65f, 0.65f), Teal);
-            models.Crate(cache.transform);
             decoration = Box(shop, "Decoration", new Vector3(6, 1.2f, -8), new Vector3(0.6f, 1, 0.6f), Gold);
             decoration.transform.rotation = Quaternion.Euler(0, 45, 0);
             DisplayItem(decoration, (int)Item.Herb);
-            for (int i = 0; i < veins.Length; i++)
-            {
-                veins[i] = Box(raid, "Ore", GameWorld.VeinPosition(i) + Vector3.up * 0.25f, Vector3.one * 0.48f, Gold);
-                DisplayItem(veins[i], (int)Item.Ore);
-            }
             for (int i = 0; i < traps.Length; i++)
             {
                 traps[i] = Box(raid, "Trap", Vector3.zero, new Vector3(1.1f, 0.12f, 1.1f), Teal);
@@ -162,10 +153,19 @@ namespace DungeonsNShops
             leftHand.gameObject.SetActive(visible && player.HasShield);
             if (!visible) return;
 
-            sword ??= HandSword(Item.Blade);
-            greatsword ??= HandSword(Item.Greatblade);
-            sword.SetActive(player.Weapon?.item == (int)Item.Blade);
-            greatsword.SetActive(player.Weapon?.item == (int)Item.Greatblade);
+            var weapon = player.Weapon;
+            GameObject next = null;
+            if (weapon != null && Catalog.Get(weapon.item).Damage > 0)
+            {
+                var item = (Item)weapon.item;
+                if (!handWeapons.TryGetValue(item, out next)) handWeapons[item] = next = HandSword(item);
+            }
+            if (next != heldWeapon)
+            {
+                if (heldWeapon) heldWeapon.SetActive(false);
+                heldWeapon = next;
+                if (heldWeapon) heldWeapon.SetActive(true);
+            }
             float swing = Mathf.Sin(Mathf.Clamp01(player.swing / 0.36f) * Mathf.PI);
             shieldRaise = Mathf.MoveTowards(shieldRaise, player.guarding ? 1 : 0, delta * 9);
             rightHand.localPosition = new Vector3(0.38f - swing * 0.45f, -0.39f + swing * 0.21f, 0.77f + swing * 0.28f);
@@ -178,8 +178,9 @@ namespace DungeonsNShops
         private GameObject HandSword(Item item)
         {
             Transform model = Group(item.ToString(), rightHand);
-            model.localPosition = Vector3.right * 0.25f;
-            model.localScale = Vector3.one * (item == Item.Blade ? 0.79f : 1.12f);
+            float scale = item == Item.Greatblade ? 1.12f : .79f;
+            model.localPosition = Vector3.right * (MedievalModels.Grip(item) * scale);
+            model.localScale = Vector3.one * scale;
             models.ItemModel(model, item);
             return model.gameObject;
         }
@@ -258,26 +259,6 @@ namespace DungeonsNShops
             AddSite(Site.Gate, Threat);
             AddSite(Site.Bed, Blue);
             AddSite(Site.Decor, Teal);
-        }
-
-        private void BuildRaid()
-        {
-            Box(raid, "Dungeon floor", new Vector3(0, -0.2f, 39.8f), new Vector3(12, 0.4f, 82), new Color(0.28f, 0.27f, 0.32f));
-            Box(raid, "Left wall", new Vector3(-6, 1.6f, 40), new Vector3(0.4f, 3.2f, 82), Stone);
-            Box(raid, "Right wall", new Vector3(6, 1.6f, 40), new Vector3(0.4f, 3.2f, 82), Stone);
-            Box(raid, "End wall", new Vector3(0, 1.6f, 80), new Vector3(12, 3.2f, 0.4f), Stone);
-            Box(raid, "Entrance wall", new Vector3(0, 1.6f, -1), new Vector3(12, 3.2f, 0.4f), Stone);
-            foreach (Rect obstacle in Map.RaidObstacles)
-                Footprint(raid, obstacle, 2.6f, Stone);
-            for (int column = 0; column < 29; column++)
-                for (int side = -1; side <= 1; side += 2)
-                    for (int course = 0; course < 3; course++)
-                        models.Part(raid, "Chiseled stone", new Vector3(side * 5.75f, 0.48f + course * 0.98f,
-                            column * 2.81f + (course % 2) * 0.8f - 0.7f), new Vector3(0.26f, 0.94f, 2.74f),
-                            Color.Lerp(Stone, new Color(0.38f, 0.35f, 0.33f), (column * 19 + course * 7) % 11 / 14f));
-            for (int i = 4; i < 80; i += 6)
-                Box(raid, "Route marker", new Vector3(0, 0.01f, i), new Vector3(0.24f, 0.03f, 0.85f), Teal);
-            AddSite(Site.Exit, Teal);
         }
 
         private void AddSite(Site site, Color tint, bool npc = false)
@@ -380,33 +361,17 @@ namespace DungeonsNShops
                 UnityEngine.Object.Destroy(looseCrates[id]);
                 looseCrates.Remove(id);
             }
-            Customer visitor = state.customer;
-            RenderPayments(visitor);
-            customer.SetActive(visitor?.id > 0);
-            if (!customer.activeSelf) return;
-            Vector3 entrance = new(4.5f, 1, 8.7f);
-            Vector3 shelf = new(-2.5f, 1, 3.35f);
-            Vector3 checkout = new(0.75f, 1, 6.0f);
-            customer.transform.position = visitor.phase switch
+            int bottleCount = Mathf.Min(BenchDrop.Visible, state.benchBottles.Count);
+            while (brews.Count < bottleCount)
             {
-                CustomerPhase.Walking => Vector3.Lerp(shelf, entrance, visitor.remaining / 3),
-                CustomerPhase.Choosing => shelf,
-                CustomerPhase.Checkout => checkout,
-                _ => Vector3.Lerp(entrance, checkout, visitor.remaining / 3)
-            };
-            customer.transform.rotation = visitor.phase switch
-            {
-                CustomerPhase.Walking => Quaternion.LookRotation(shelf - entrance),
-                CustomerPhase.Leaving => Quaternion.LookRotation(entrance - checkout),
-                _ => Quaternion.Euler(0, 180, 0)
-            };
-            var motion = rigged[customer];
-            if (visitor.archetype != lastArchetype)
-            {
-                motion.Wardrobe.UsePreset(visitor.archetype == 0 ? "Market" : "Field");
-                lastArchetype = visitor.archetype;
+                var bottle = Group("Finished potion", shop);
+                bottle.localScale = Vector3.one * .27f;
+                bottle.position = BenchDrop.Position(brews.Count);
+                models.ItemModel(bottle, Item.Brew);
+                brews.Add(bottle.gameObject);
             }
-            motion.Sample(customer.transform.position, false, 0, 0, delta);
+            for (int i = 0; i < brews.Count; i++) brews[i].SetActive(i < bottleCount);
+            RenderShopper(state, delta);
         }
 
         private static readonly Color AccentGreen = new(0.13f, 0.49f, 0.37f);
@@ -432,46 +397,6 @@ namespace DungeonsNShops
                 stack.transform.localScale = new Vector3(0.135f, height, 0.135f);
                 Tint(stack.GetComponentInChildren<MeshRenderer>(), denomination == Money.Gold ? new Color(1, .78f, .28f) : denomination == Money.Silver
                     ? new Color(0.72f, 0.80f, 0.85f) : new Color(0.72f, 0.34f, 0.16f));
-            }
-        }
-
-        private void RenderRaid(RaidState state, float delta)
-        {
-            if (raidId != state.id)
-            {
-                raidId = state.id;
-                while (enemies.Count < state.enemies.Length)
-                    enemies.Add(Actor(raid, "Enemy", Threat, state.enemies[enemies.Count].kind));
-                Grow(loot, state.enemies.Length, raid, "Loot", Vector3.one * 0.34f, Gold);
-            }
-
-            gate.SetActive(!state.bossUnlocked);
-            cache.SetActive(!state.cacheTaken);
-            for (int i = 0; i < veins.Length; i++) veins[i].SetActive((state.veinsTaken & (1 << i)) == 0);
-            for (int i = 0; i < traps.Length; i++)
-            {
-                traps[i].SetActive(i < state.traps.Count);
-                if (traps[i].activeSelf) traps[i].transform.position = state.traps[i] + Vector3.up * 0.06f;
-            }
-
-            for (int i = 0; i < state.enemies.Length; i++)
-            {
-                Enemy enemy = state.enemies[i];
-                bool defeated = enemy.phase == EnemyPhase.Defeated;
-                GameObject actor = enemies[i];
-                actor.SetActive(!defeated && (enemy.kind != 2 || state.bossUnlocked));
-                loot[i].SetActive(defeated && !enemy.looted);
-                loot[i].transform.position = enemy.position + Vector3.up * 0.23f;
-                if (loot[i].activeSelf) DisplayItem(loot[i], (int)(enemy.kind == 2 ? Item.Ember : enemy.kind == 1 ? Item.Herb : Item.Ore));
-                if (!actor.activeSelf) continue;
-                float size = enemy.kind == 2 ? 1.65f : enemy.kind == 1 ? 0.77f : 1;
-                actor.transform.SetPositionAndRotation(enemy.position + Vector3.up * size, Quaternion.Euler(0, enemy.yaw, 0));
-                actor.transform.localScale = new Vector3(size, size, size);
-                float windup = enemy.phase == EnemyPhase.Windup
-                    ? 1 - Mathf.Clamp01(enemy.remaining / (enemy.kind == 2 ? 1.45f : 0.95f)) : 0;
-                var motion = rigged[actor];
-                motion.Sample(enemy.position, enemy.phase == EnemyPhase.Pursuit, windup, enemy.swing, delta);
-                motion.Signal(windup, enemy.stun > 0);
             }
         }
 
@@ -507,7 +432,9 @@ namespace DungeonsNShops
                 rigged[actor] = CharacterMotion.Spawn(actor.transform, "Goblin", creature == 1 ? "Shaman" : "Hunter", 1.14f, 1.01f);
                 return actor;
             }
-            rigged[actor] = CharacterMotion.Spawn(actor.transform, "Ember", "Base", 1, 2.05f);
+            rigged[actor] = creature == 3
+                ? CharacterMotion.Spawn(actor.transform, "Wolf", "Base", 1, .5454f)
+                : CharacterMotion.Spawn(actor.transform, "Ember", "Base", 1, 2.05f);
             return actor;
         }
 
@@ -534,7 +461,7 @@ namespace DungeonsNShops
             var size = model.parent.localScale;
             model.localScale = new Vector3(1/size.x, 1/size.y, 1/size.z);
             Transform art = model.GetChild(0);
-            if (item is Item.Blade or Item.Greatblade)
+            if (Catalog.Get((int)item).Damage > 0)
                 art.localRotation = Quaternion.Euler(-90,0,0) * art.localRotation;
             else if (item is Item.Shield or Item.Coat or Item.Helm or Item.Leggings or Item.Herb or Item.Boots or Item.Ore or Item.Ember)
                 art.localRotation = Quaternion.Euler(0,180,0);

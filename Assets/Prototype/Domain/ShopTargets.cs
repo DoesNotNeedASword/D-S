@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace DungeonsNShops
 {
-    public enum ShopTargetKind { None, Site, Crate, Payment }
+    public enum ShopTargetKind { None, Site, Crate, Payment, Brew }
 
     public readonly struct ShopTarget
     {
@@ -92,6 +92,11 @@ namespace DungeonsNShops
                     }
                 }
 
+            if (!holdingCrate)
+                for (int i = 0; i < Mathf.Min(BenchDrop.Visible, world.benchBottles.Count); i++)
+                    Consider(new Bounds(BenchDrop.Position(i), new Vector3(.18f, .27f, .18f)),
+                        new ShopTarget(ShopTargetKind.Brew, Site.Bench, world.benchBottles[i].id));
+
             Customer buyer = world.customer;
             if (buyer?.phase == CustomerPhase.Checkout && buyer.payment != null)
                 for (int i = 0; i < buyer.payment.Length; i++)
@@ -100,6 +105,8 @@ namespace DungeonsNShops
 
             foreach (Site site in Stations)
             {
+                // The interaction box for the whole bench extends above its wooden surface.
+                if (site == Site.Bench && target.Kind == ShopTargetKind.Brew) continue;
                 if (site == Site.Warehouse)
                 {
                     // Aim at either physical rack. Leave the aisle clear for individual crates.

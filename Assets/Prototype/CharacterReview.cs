@@ -109,6 +109,14 @@ namespace DungeonsNShops
                     PropReview.Capture(view, world.State, player, cam);
                     Finish();
                 }
+                else if (mode == "Dungeon")
+                {
+                    if (DungeonReview.Capture(view, world.State, player, cam, tick)) Finish();
+                }
+                else if (mode == "Customers")
+                {
+                    if (CustomerReview.Capture(view, world.State, player, cam)) Finish();
+                }
                 else if (mode == "Stress") Stress();
                 else if (mode == "Shop") Shop();
                 else if (mode == "Humans") Humans();

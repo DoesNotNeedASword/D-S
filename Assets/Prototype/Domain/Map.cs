@@ -64,27 +64,38 @@ namespace DungeonsNShops
             return nearest;
         }
 
-        public static Vector3 Move(Zone zone, Vector3 from, Vector3 delta, bool bossUnlocked)
+        public static Vector3 Move(Zone zone, Vector3 from, Vector3 delta, RaidState raid)
         {
-            Vector3 x = from + new Vector3(delta.x, 0, 0);
-            Vector3 z = (Clear(zone, x, bossUnlocked) ? x : from) + new Vector3(0, 0, delta.z);
-            return Clear(zone, z, bossUnlocked) ? z : Clear(zone, x, bossUnlocked) ? x : from;
+            if (delta.x == 0 && delta.z == 0) return from;
+            // Sweep in steps narrower than the actor, including long frames on slow hosts.
+            int steps = Mathf.Max(1, Mathf.CeilToInt(Mathf.Max(Mathf.Abs(delta.x), Mathf.Abs(delta.z)) / .25f));
+            for (int i = 0; i < steps; i++)
+            {
+                Vector3 x = from + Vector3.right * (delta.x / steps);
+                if (Clear(zone, x, raid)) from = x;
+                Vector3 z = from + Vector3.forward * (delta.z / steps);
+                if (Clear(zone, z, raid)) from = z;
+            }
+            return from;
         }
 
-        public static bool Visible(Vector3 from, Vector3 to, bool bossUnlocked)
+        public static bool Visible(Vector3 from, Vector3 to, RaidState raid)
         {
-            float distance = Distance(from, to);
-            for (float offset = 0.35f; offset < distance; offset += 0.35f)
-                if (!Clear(Zone.Raid, Vector3.Lerp(from, to, offset / distance), bossUnlocked))
+            int steps = Mathf.CeilToInt(Distance(from, to) / .2f);
+            for (int i = 0; i <= steps; i++)
+                if (!Clear(Zone.Raid, Vector3.Lerp(from, to, i / (float)Mathf.Max(1, steps)), raid))
                     return false;
             return true;
         }
 
-        private static bool Clear(Zone zone, Vector3 point, bool bossUnlocked)
+        private static bool Clear(Zone zone, Vector3 point, RaidState raid)
         {
+            if (zone == Zone.Raid && raid != null && raid.seed != 0)
+                return raid.Plan.Clear(point, raid.bossUnlocked);
+
             float width = zone == Zone.Shop ? 9.55f : 5.6f;
             float min = zone == Zone.Shop ? -9.55f : -0.7f;
-            float max = zone == Zone.Shop ? 9.55f : bossUnlocked ? 79.5f : 57.5f;
+            float max = zone == Zone.Shop ? 9.55f : raid?.bossUnlocked == true ? 79.5f : 57.5f;
             if (Mathf.Abs(point.x) > width || point.z < min || point.z > max)
                 return false;
 

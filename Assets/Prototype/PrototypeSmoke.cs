@@ -69,7 +69,7 @@ namespace DungeonsNShops
             if (!SessionState.GetBool(PlayCheck, false)) return;
             stage = 0;
             gestureAt = 0;
-            deadline = EditorApplication.timeSinceStartup + 45;
+            deadline = EditorApplication.timeSinceStartup + 75;
             EditorApplication.update += CheckPlay;
         }
 
@@ -198,7 +198,7 @@ namespace DungeonsNShops
                         Vector3 center = GameObject.Find("Mortar zone").transform.position;
                         float time = (float)(Time.timeAsDouble - gestureAt);
                         float angle = (time - 1) * 7;
-                        if (time < 1) Check(brew.pieces[0].presses == 0, "vertical strokes must not grind");
+                        if (time < 1) Check(brew.pieces[0].turns == 0, "vertical strokes must not grind");
                         Vector3 handle = center + Vector3.up * .36f;
                         Vector3 orbit = new(time < 1 ? 0 : Mathf.Cos(angle) * .24f, Mathf.Sin(angle) * .24f, 0);
                         pointer = (CameraRay(handle + orbit), false, true);
@@ -227,7 +227,8 @@ namespace DungeonsNShops
                     else if (stage == 10 && FindButton("craft.finish")?.interactable == true)
                     {
                         FindButton("craft.finish").onClick.Invoke();
-                        Check(runtime.State.craft == null && runtime.State.warehouse.Any(c => c.quality >= 80),
+                        Check(runtime.State.craft == null && runtime.State.craftQuality >= 80 &&
+                            runtime.LocalPlayer.Count((int)Item.Brew) == 2 && runtime.State.benchBottles.Count == 0,
                             "finished potion from physically moved paddle");
                         simulatedInput.next = Bind.Inventory;
                         stage++;
@@ -258,6 +259,47 @@ namespace DungeonsNShops
                         "hover key assigns and drop back clears shortcut");
                     FindButton("panel.close").onClick.Invoke();
                     PlayerState player = runtime.LocalPlayer;
+                    // Real pickup input with two different formulas on the same bench.
+                    runtime.State.benchBottles.Add(new BenchDrop { id = runtime.State.nextId++, formula = new PotionEffects { fireResist = 30 } });
+                    runtime.State.benchBottles.Add(new BenchDrop { id = runtime.State.nextId++, formula = new PotionEffects { armor = 12 } });
+                    simulatedInput.aim = Aim(player, BenchDrop.Position(0), Map.SitePosition(Site.Bench) + Vector3.back * 1.6f);
+                    holdUntil = EditorApplication.timeSinceStartup + .7;
+                    stage++;
+                }
+                else if (stage == 13 && EditorApplication.timeSinceStartup > holdUntil)
+                {
+                    Check(GameObject.Find("Finished potion") != null, "full bag output visible on the shop bench");
+                    if (Application.isBatchMode) Capture("BenchDrop");
+                    simulatedInput.next = Bind.Interact;
+                    stage++;
+                }
+                else if (stage == 14 && runtime.State.benchBottles.Count == 1)
+                {
+                    Check(runtime.LocalPlayer.inventory.Any(b => b.formula.fireResist == 30)
+                        && runtime.State.benchBottles.Single().formula.armor == 12, "targeted blend retrieved via input");
+                    var state = runtime.State;
+                    state.shelf.stock.Add(new ShelfStock { item = (int)Item.Brew, count = 1, batch = state.nextId++,
+                        formula = new PotionEffects { fireResist = 30 } });
+                    state.demand.news = MarketEvent.Dragon;
+                    state.demand.effects[(int)Need.Fire] = 185;
+                    state.demand.effects[(int)Need.Healing] = 105;
+                    runtime.Move(AimStation(runtime.LocalPlayer, Site.Sign));
+                    runtime.Command(ActionKind.Open);
+                    simulatedInput.aim = Aim(runtime.LocalPlayer, new Vector3(.1f, 1.15f, 5.44f), new Vector3(-.46f, 0, 3.42f));
+                    stage++;
+                }
+                else if (stage == 15 && runtime.State.customer is { phase: CustomerPhase.Checkout, remaining: < 54.3f } buyer)
+                {
+                    Check(buyer.cart.Count == 2 && buyer.notes.Count >= 2 && runtime.State.shelf.Used == 7,
+                        "market day, decisions, physical shopping and checkout");
+                    if (Application.isBatchMode) Capture("MarketDay");
+                    PlayerState player = runtime.LocalPlayer;
+                    for (int i = 0; i < buyer.payment.Length; i++)
+                    {
+                        runtime.Move(Aim(player, ShopTargets.CoinPosition(i), new Vector3(-.46f, 0, 3.42f)));
+                        runtime.Command(ActionKind.Sell, buyer.id, i);
+                    }
+                    Check(buyer.phase == CustomerPhase.Leaving, "settle market purchase");
                     runtime.Move(AimStation(player, Site.Sign));
                     runtime.Command(ActionKind.Close);
                     player.position = Map.SitePosition(Site.Gate);
@@ -267,7 +309,7 @@ namespace DungeonsNShops
                     holdUntil = EditorApplication.timeSinceStartup + 0.6;
                     stage++;
                 }
-                else if (stage == 13 && EditorApplication.timeSinceStartup > holdUntil)
+                else if (stage == 16 && EditorApplication.timeSinceStartup > holdUntil)
                 {
                     Check(runtime.LocalPlayer.crouched && runtime.LocalPlayer.guarding &&
                         Camera.main.transform.position.y < 1.25f && GameObject.Find("Equipped shield") != null,
@@ -275,7 +317,7 @@ namespace DungeonsNShops
                     var settled = runtime.State.dropped.Single();
                     Check(settled.position.y < 1.25f && settled.velocity.sqrMagnitude < 0.01f, "rigidbody crate settles");
                     if (Application.isBatchMode) Capture("PrototypeRaid");
-                    Debug.Log("PROTOTYPE PLAY PASSED: individual reagents, pestle, stirring, inventory, crouch and shield");
+                    Debug.Log("PROTOTYPE PLAY PASSED: circular grinding, stirring, inventory, bench pickup, customer checkout, crouch and shield");
                     EndPlayCheck(true);
                 }
             }
@@ -394,6 +436,9 @@ namespace DungeonsNShops
 
         private static void Domain()
         {
+            CustomerChecks.Run();
+            RaidChecks.Run();
+            AlchemyOverflow();
             UnityEngine.Random.InitState(4821);
             Balance balance = new();
             GameWorld world = new(balance);
@@ -462,7 +507,7 @@ namespace DungeonsNShops
 
             world.ReceiveMove(a.id, AimStation(a, Site.Sign));
             Do(a, ActionKind.Open);
-            Advance(6.5f);
+            Advance(20f);
             Check(state.customer?.phase == CustomerPhase.Checkout && state.customer.cart.Count == 2, "mixed cart at checkout");
             Customer customer = state.customer;
             int price = customer.price;
@@ -478,7 +523,7 @@ namespace DungeonsNShops
             Do(a, ActionKind.Sell, customer.id);
             AimAtStack(b, 0);
             Do(b, ActionKind.Sell, customer.id);
-            Check(customer.collected == 1 && state.money == 120 && state.shelf.Used == 12, "partial payment and duplicate stack");
+            Check(customer.collected == 1 && state.money == 120 && state.shelf.Used == 7, "partial payment and duplicate stack");
             WorldState partialSave = WorldSave.Decode(JsonUtility.ToJson(state));
             Check(partialSave.customer.collected == 1 && partialSave.money == 120, "partial checkout persists");
             world.ReceiveMove(a.id, AimStation(a, Site.Sign));
@@ -520,7 +565,7 @@ namespace DungeonsNShops
             Do(a, ActionKind.BeginCraft, ingredients: mix);
             int craft = state.craft.id;
             Do(a, ActionKind.GrindIngredient, craft, 0);
-            Check(state.craft.pieces[0].presses == 0, "pestle needs a reagent in the mortar");
+            Check(state.craft.pieces[0].turns == 0, "pestle needs a reagent in the mortar");
             Do(a, ActionKind.AddIngredient, craft, 0);
             Do(a, ActionKind.AddIngredient, craft, 0);
             Check(state.craft.step == CraftStep.Ingredients, "each piece can only be added once");
@@ -531,7 +576,7 @@ namespace DungeonsNShops
             Do(a, ActionKind.FinishCraft, craft);
             Do(a, ActionKind.FinishCraft, craft);
             Check(state.craft == null && state.lastCraft.Length == 3 && a.Count((int)Item.Herb) == 0 &&
-                state.warehouse.Count(c => c.item == (int)Item.Brew && c.formula.energy == 20 && c.quality == 100) == 1, "one crafted output");
+                a.inventory.Count(c => c.item == (int)Item.Brew && c.formula.energy == 20) == 1 && state.craftQuality == 100, "one crafted output");
 
             InventoryLayout.Add(a, (int)Item.Ore, 4);
             mix[(int)Item.Herb] = 0;
@@ -545,12 +590,12 @@ namespace DungeonsNShops
                     if (duration > 1)
                     {
                         Do(a, ActionKind.CraftZone, craft, i);
-                        for (int press = 0; press < GameWorld.PressesToGrind; press++)
+                        for (int turn = 0; turn < GameWorld.TurnsToGrind; turn++)
                         {
                             Advance(0.22f);
                             Do(a, ActionKind.GrindIngredient, craft, i);
-                            Check(state.craft.pieces[i].ground == (press == GameWorld.PressesToGrind - 1),
-                                "three spaced strokes are required");
+                            Check(state.craft.pieces[i].ground == (turn == GameWorld.TurnsToGrind - 1),
+                                "three full turns are required");
                         }
                     }
                     Do(a, ActionKind.AddIngredient, craft, i);
@@ -558,21 +603,16 @@ namespace DungeonsNShops
                 StirFor(craft, duration);
                 Do(a, ActionKind.FinishCraft, craft);
             }
-            Check(state.warehouse.Any(c => c.formula.health == -12 && c.quality == 50) &&
-                state.warehouse.Any(c => c.formula.armor == 24 && c.quality == 100),
+            Check(a.inventory.Any(c => c.formula.health == -12) && a.inventory.Any(c => c.formula.armor == 24),
                 "raw and ground ore have different effects");
+            Check(!state.warehouse.Any(c => c.item == (int)Item.Brew), "completed potions never enter warehouse automatically");
 
             var mixed = PotionEffects.Mix(new[] { new ReagentPiece { item = (int)Item.Herb, ground = true },
                 new ReagentPiece { item = (int)Item.Ore }, new ReagentPiece { item = (int)Item.Herb } }, 100);
             Check(mixed.health == 3 && mixed.energy == 10, "health cancels before scaling; independent effects survive");
-            var poison = state.warehouse.Find(c => c.formula.health < 0);
-            world.ReceiveMove(a.id, Aim(a, ShopTargets.CratePosition(poison.rackSlot),
-                new Vector3(-7, 0, ShopTargets.CratePosition(poison.rackSlot).z)));
-            Do(a, ActionKind.TakeCrate, poison.id);
-            var bottle = a.inventory.Find(s => s.item == (int)Item.Brew);
-            Check(bottle?.formula.health == -12, "bottle carries its batch through pickup");
+            var bottle = a.inventory.Single(s => s.item == (int)Item.Brew && s.formula.health == -12);
             Do(a, ActionKind.CoatWeapon, bottle.cell);
-            Check(a.Quick(0).coating.health == -12 && a.Count((int)Item.Brew) == 0, "one dose attaches to the equipped blade");
+            Check(a.Quick(0).coating.health == -12 && a.Count((int)Item.Brew) == 2, "one dose attaches to the equipped blade");
             Go(a, Site.Shelf);
             Do(a, ActionKind.Price, tonic.item, 17);
             world.ReceiveMove(a.id, AimStation(a, Site.Sign));
@@ -601,7 +641,7 @@ namespace DungeonsNShops
             a.position = enemy.position;
             Do(a, ActionKind.Loot, 0);
             Do(a, ActionKind.Loot, 0);
-            Check(a.Count((int)Item.Ore) == 1 && a.inventory.Find(s => s.item == (int)Item.Ore).unsecured == 1, "loot unique");
+            Check(a.Count((int)Item.Club) == 1 && a.inventory.Find(s => s.item == (int)Item.Club).unsecured == 1, "loot unique");
             Check(b.zone == Zone.Shop, "split party");
             Go(b, Site.Supplier);
             Do(b, ActionKind.Order, (int)Item.Herb);
@@ -643,7 +683,9 @@ namespace DungeonsNShops
             Check(InventoryLayout.At(a, feet)?.item == (int)Item.Boots, "two-cell boots cannot straddle grid edge");
             Do(a, ActionKind.MoveInventory, feet, 38);
             Check(InventoryLayout.At(a, 39)?.cell == 38 && a.Count((int)Item.Boots) == 1, "both squares represent one item");
-            InventoryLayout.Add(a, (int)Item.Greatblade, 1);
+            // The two bottled brews and the hunter's club now share the pack.
+            Do(a, ActionKind.MoveInventory, 38, 32);
+            Check(InventoryLayout.Add(a, (int)Item.Greatblade, 1), "make room for the full 2x5 blade");
             Do(a, ActionKind.MoveInventory, a.inventory.Find(s => s.item == (int)Item.Greatblade).cell, InventoryLayout.HotbarStart);
             Check(InventoryLayout.TwoHands(a) && !a.HasShield && a.Count((int)Item.Shield) == 1, "two hands safely stow the shield");
             Go(a, Site.Supplier);
@@ -667,10 +709,11 @@ namespace DungeonsNShops
                 packed.inventory[0].unsecured == 0, "failed pickup rolls back partial merge");
             Go(a, Site.Warehouse);
             InventoryLayout.Add(a, (int)Item.Brew, 1, formula: mixed);
-            var merchandise = a.inventory.Find(s => s.item == (int)Item.Brew);
+            int beforePacking = a.Count((int)Item.Brew);
+            var merchandise = a.inventory.Find(s => s.item == (int)Item.Brew && s.formula.Equals(mixed));
             Do(a, ActionKind.PackStock, merchandise.cell);
             var box = world.State.warehouse.Find(c => c.formula.Equals(mixed));
-            Check(a.Count((int)Item.Brew) == 0 && box != null, "pack recovered items for sale");
+            Check(a.Count((int)Item.Brew) == beforePacking - 1 && box != null, "pack recovered items for sale");
             world.ReceiveMove(a.id, Aim(a, ShopTargets.CratePosition(box.rackSlot),
                 new Vector3(-7, 0, ShopTargets.CratePosition(box.rackSlot).z)));
             Do(a, ActionKind.CarryCrate, box.id);
@@ -691,13 +734,65 @@ namespace DungeonsNShops
             Do(a, ActionKind.Retrieve, line.Key);
             Check(line.count == 0 && world.State.warehouse.Exists(c => c.count == 1 && c.formula.Equals(mixed)), "shelf retrieval preserves formula");
             InventoryLayout.Add(a, (int)Item.Brew, 1, formula: mixed);
-            var drink = a.inventory.Find(s => s.item == (int)Item.Brew);
+            var drink = a.inventory.Find(s => s.item == (int)Item.Brew && s.formula.Equals(mixed));
             Do(a, ActionKind.MoveInventory, drink.cell, InventoryLayout.HotbarStart + 3);
             a.hp = 49;
             a.ep = 22;
             Do(a, ActionKind.Select, 3);
             Check(a.hp == 52 && a.ep == 32 && a.Quick(3) == null, "one key drinks all independent effects");
 
+        }
+
+        private static void AlchemyOverflow()
+        {
+            var world = new GameWorld(new Balance());
+            world.Connect("maker", true);
+            var maker = world.State.players[0];
+            maker.inventory.Clear();
+            var quantities = new int[Catalog.Count];
+            quantities[(int)Item.Ore] = 2;
+            maker.position = Map.SitePosition(Site.Bench);
+            Check(InventoryLayout.Add(maker, (int)Item.Ore, InventoryLayout.BackpackSize * 8), "fill before crafting");
+            void Act(ActionKind kind, int value = 0, int extra = 0) =>
+                world.Execute(maker.id, new GameAction { kind = kind, value = value, extra = extra,
+                    operation = maker.lastOperation + 1, ingredients = quantities });
+            Act(ActionKind.BeginCraft);
+            int id = world.State.craft.id;
+            Act(ActionKind.AddIngredient, id, 0);
+            Act(ActionKind.AddIngredient, id, 1);
+            world.Tick(.25f);
+            Act(ActionKind.Stir, id, 200);
+            Act(ActionKind.FinishCraft, id);
+            var drop = world.State.benchBottles.Single();
+            Check(drop.formula.health == -12 && maker.Count((int)Item.Brew) == 0, "overflow bottle keeps strength");
+            var state = WorldSave.Decode(JsonUtility.ToJson(world.State));
+            world = new GameWorld(new Balance(), state);
+            world.Connect("maker", true);
+            maker = world.State.players[0];
+            Check(state.benchBottles.Single().id == drop.id, "table survives save/reload");
+            var eye = Map.SitePosition(Site.Bench) + Vector3.back * 1.5f;
+            world.ReceiveMove(maker.id, Aim(maker, BenchDrop.Position(0), eye));
+            Act(ActionKind.TakeBrew, drop.id);
+            Check(state.benchBottles.Count == 1 && maker.notice == "error.capacity", "full pickup stays on table");
+            InventoryLayout.Consume(maker, maker.inventory[0], maker.inventory[0].count);
+            world.ReceiveMove(maker.id, new MoveInput { yaw = 180 });
+            Act(ActionKind.TakeBrew, drop.id);
+            Check(state.benchBottles.Count == 1, "host requires aiming at bottle");
+            world.ReceiveMove(maker.id, Aim(maker, BenchDrop.Position(0), eye));
+            Act(ActionKind.TakeBrew, drop.id);
+            Act(ActionKind.TakeBrew, drop.id);
+            Check(state.benchBottles.Count == 0 && maker.Count((int)Item.Brew) == 1 &&
+                maker.inventory.Single(s => s.item == (int)Item.Brew).formula.Equals(drop.formula), "pickup exactly once");
+            InventoryLayout.Consume(maker, (int)Item.Ore, maker.Count((int)Item.Ore) - 2);
+            Act(ActionKind.BeginCraft);
+            id = state.craft.id;
+            Act(ActionKind.AddIngredient, id, 0);
+            Act(ActionKind.AddIngredient, id, 1);
+            world.Tick(.25f);
+            Act(ActionKind.Stir, id, 200);
+            Act(ActionKind.FinishCraft, id);
+            Check(maker.Count((int)Item.Brew) == 2 && maker.inventory.Count == 1, "identical formula stacks");
+            world.Dispose();
         }
 
         private static WorldSave TestSave() => new(Guid.NewGuid().ToString("N"),
@@ -722,6 +817,14 @@ namespace DungeonsNShops
 
             Until(guest, () => guest.LocalPlayer != null, "network join and snapshot");
             PlayerState visitor = host.State.players.Single(p => p.id == guestId);
+            Check(guest.State.demand.effects.SequenceEqual(host.State.demand.effects) &&
+                guest.State.demand.news == host.State.demand.news, "host day modifiers replicated");
+            host.State.benchBottles.Add(new BenchDrop { id = host.State.nextId++, formula = new PotionEffects { fireResist = 17 } });
+            Until(guest, () => guest.State.benchBottles.Count == 1, "bench drop replicated");
+            guest.Move(Aim(visitor, BenchDrop.Position(0), Map.SitePosition(Site.Bench) + Vector3.back * 1.4f));
+            guest.Command(ActionKind.TakeBrew, guest.State.benchBottles[0].id);
+            Until(guest, () => guest.State.benchBottles.Count == 0 && guest.LocalPlayer.inventory.Any(b => b.formula.fireResist == 17),
+                "guest targets and receives the host bottle");
             Crate crate = host.State.warehouse[0];
             guest.Move(Aim(visitor, ShopTargets.CratePosition(crate.rackSlot), new Vector3(-7, 0, 1.15f)));
             guest.Command(ActionKind.CarryCrate, crate.id);
@@ -742,7 +845,9 @@ namespace DungeonsNShops
             visitor.position = Map.SitePosition(Site.Gate);
             guest.Command(ActionKind.Enter);
             Until(guest, () => guest.LocalPlayer.zone == Zone.Raid, "guest late entry");
-            Check(guest.State.raid.id == raidId && guest.State.raid.enemies[0].looted, "same changed raid snapshot");
+            Check(guest.State.raid.id == raidId && guest.State.raid.enemies[0].looted &&
+                guest.State.raid.seed == host.State.raid.seed && guest.State.raid.Plan.Walls().SequenceEqual(host.State.raid.Plan.Walls()),
+                "same procedural layout and changed raid snapshot");
 
             guest.Dispose();
             Until(null, () => !visitor.online, "disconnect recognized");

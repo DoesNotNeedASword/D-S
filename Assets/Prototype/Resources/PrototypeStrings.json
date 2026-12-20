@@ -227,13 +227,13 @@
     },
     {
       "key": "hud.gather",
-      "ru": "Соберите жилы или ждите открытия прохода · {0} с",
-      "en": "Collect the ore veins or wait for the gate · {0} s"
+      "ru": "Соберите руду и травы или ждите открытия ворот · {0} с",
+      "en": "Gather ore and herbs or wait for the gate · {0} s"
     },
     {
       "key": "hud.clear",
-      "ru": "Победите врагов, чтобы открыть проход к боссу",
-      "en": "Defeat the enemies to open the boss route"
+      "ru": "Зачистите обе ветки, чтобы открыть проход к стражу",
+      "en": "Clear both paths to open the guardian gate"
     },
     {
       "key": "hud.boss",
@@ -417,8 +417,8 @@
     },
     {
       "key": "supplier.hint",
-      "ru": "Ящик из 6 единиц · 20% скидка · доставка на склад утром",
-      "en": "6 items per crate · 20% discount · delivered to warehouse at dawn"
+      "ru": "Объём партии зависит от события дня · скидка 20% · доставка утром",
+      "en": "Lot size depends on today’s event · 20% off · delivered at dawn"
     },
     {
       "key": "supplier.order",
@@ -867,8 +867,8 @@
     },
     {
       "key": "craft.grind",
-      "ru": "{0} в ступке · ведите пестик по кругу · {1}/{2} оборота. Можно сразу переложить в котёл. В котле {3}/{4}.",
-      "en": "{0} in mortar · circle the pestle · {1}/{2} turns. Or add it raw. Added {3}/{4}."
+      "ru": "{0} в ступке · Веди пестик по кругу · {1}/{2}. Можно перенести в котёл сразу. В котле {3}/{4}.",
+      "en": "{0} in mortar · Circle the pestle {1}/{2} or add it raw. Added {3}/{4}."
     },
     {
       "key": "craft.ground",
@@ -987,8 +987,8 @@
     },
     {
       "key": "notice.blend",
-      "ru": "Смесь готова. Флакон на складе.",
-      "en": "Blend complete. A bottle is on the rack."
+      "ru": "Смесь готова. Флакон в инвентаре.",
+      "en": "Blend complete. Bottle added to inventory."
     },
     {
       "key": "error.coating",
@@ -1004,6 +1004,51 @@
       "key": "error.packCoating",
       "ru": "Сначала израсходуйте покрытие клинка.",
       "en": "Use the blade coating before packing it for sale."
+    },
+    {
+      "key": "notice.benchDrop",
+      "ru": "Рюкзак полон. Флакон остался на алхимическом столе.",
+      "en": "Backpack full. Your bottle is on the alchemy table."
+    },
+    {
+      "key": "notice.bottleTaken",
+      "ru": "Флакон в рюкзаке.",
+      "en": "Bottle collected."
+    },
+    {
+      "key": "hud.takeBrew",
+      "ru": "Забрать флакон",
+      "en": "Pick up bottle"
+    },
+    {
+      "key": "hud.fork",
+      "ru": "← Поселение гоблинов · Волчьи угодья →",
+      "en": "← Goblin settlement · Wolf territory →"
+    },
+    {
+      "key": "effect.fireResist",
+      "ru": "Защита от огня {0} с",
+      "en": "Fire resistance {0} s"
+    },
+    {
+      "key": "item.15",
+      "ru": "Кинжал",
+      "en": "Dagger"
+    },
+    {
+      "key": "item.16",
+      "ru": "Дубина охотника",
+      "en": "Hunter’s club"
+    },
+    {
+      "key": "item.17",
+      "ru": "Посох шамана",
+      "en": "Shaman’s staff"
+    },
+    {
+      "key": "item.18",
+      "ru": "Волчий клык",
+      "en": "Wolf fang"
     }
   ]
 }

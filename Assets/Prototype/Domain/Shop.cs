@@ -3,17 +3,6 @@ using UnityEngine;
 
 namespace DungeonsNShops
 {
-    internal sealed class CustomerFactory
-    {
-        public Customer Create(int id) => new()
-        {
-            id = id,
-            archetype = Random.Range(0, 2),
-            phase = CustomerPhase.Walking,
-            remaining = 3
-        };
-    }
-
     public sealed partial class GameWorld
     {
         public const int OrderSize = 6;
@@ -22,11 +11,15 @@ namespace DungeonsNShops
         public static int ShelfPrice(WorldState state, ShelfStock stock) =>
             stock.marketPrice ? state.market[stock.item] : stock.manualPrice;
 
+        public static int OrderQuantity(WorldState state, int item) =>
+            state.demand?.Quantity((Item)item) ?? OrderSize;
+
         public static int OrderCost(WorldState state, int item) =>
-            Mathf.Max(1, Mathf.RoundToInt(state.market[item] * OrderSize * 0.8f));
+            Mathf.Max(1, Mathf.RoundToInt(state.market[item] * OrderQuantity(state, item) * 0.8f));
 
         private void RollMarket()
         {
+            State.demand = MarketDay.Roll();
             for (int item = 0; item < Catalog.Count; item++)
             {
                 int value = Catalog.Get(item).BaseValue;
@@ -147,11 +140,9 @@ namespace DungeonsNShops
                 case ActionKind.Retrieve:
                     if (!At(player, Site.Shelf)) return "error.reach";
                     ShelfStock returned = State.shelf.stock.Find(s => s.Key == action.value);
-                    int reserved = State.customer?.phase == CustomerPhase.Checkout
-                        ? State.customer.cart.Find(s => s.Key == action.value)?.count ?? 0 : 0;
-                    if (returned == null || returned.count <= reserved) return "error.stock";
-                    AddCrate(returned.item, returned.count - reserved, 0, formula: returned.formula);
-                    returned.count = reserved;
+                    if (returned == null || returned.count == 0) return "error.stock";
+                    AddCrate(returned.item, returned.count, 0, formula: returned.formula);
+                    returned.count = 0;
                     break;
                 case ActionKind.Price:
                     if (!At(player, Site.Shelf)) return "error.reach";
@@ -176,7 +167,8 @@ namespace DungeonsNShops
                     if (State.customer?.phase == CustomerPhase.Checkout && State.customer.collected != 0)
                         return "error.payment";
                     State.phase = DayPhase.Night;
-                    State.customer = null;
+                    if (State.customer != null && State.customer.phase != CustomerPhase.Leaving)
+                        CancelVisit(State.customer);
                     Notify(player, "notice.night");
                     return null;
                 case ActionKind.PackStock:
@@ -202,11 +194,12 @@ namespace DungeonsNShops
                     int cost = OrderCost(State, action.value);
                     if (State.money < cost) return "error.money";
                     State.money -= cost;
+                    int quantity = OrderQuantity(State, action.value);
                     State.deliveries.Add(new PendingDelivery
                     {
                         morning = State.day + 1,
                         paid = cost,
-                        crate = new Crate { id = State.nextId++, item = action.value, count = OrderSize, unitCost = State.market[action.value] }
+                        crate = new Crate { id = State.nextId++, item = action.value, count = quantity, unitCost = Mathf.RoundToInt((float)cost / quantity) }
                     });
                     Notify(player, "notice.order");
                     break;
@@ -246,10 +239,9 @@ namespace DungeonsNShops
             customer.collected |= 1 << target.Index;
             if (customer.collected != (1 << customer.payment.Length) - 1) return null;
 
-            foreach (PurchaseLine line in customer.cart)
-                State.shelf.stock.Find(s => s.Key == line.Key).count -= line.count;
+            // Stock already left the shelf at pickup. Only the last stack of coins settles the till.
             State.money += customer.price;
-            Leave(customer);
+            CustomerRoute.Leave(customer);
             Notify(player, "notice.sold");
             return null;
         }
@@ -261,11 +253,55 @@ namespace DungeonsNShops
             player.workedShift = true;
         }
 
+        private void RestoreMarket()
+        {
+            if (State.demand?.effects?.Length != (int)Need.Gear) State.demand = MarketDay.Roll();
+            var buyer = State.customer;
+            if (buyer == null || buyer.budget > 0) return;
+
+            // Older saves reserved shelf goods until payment. Convert once, preserving paid stacks.
+            buyer.budget = CustomerDemand.Budget(buyer.Profession);
+            buyer.notes = new();
+            buyer.pickingKey = -1;
+            buyer.position = buyer.phase switch
+            {
+                CustomerPhase.Walking => CustomerRoute.Entrance,
+                CustomerPhase.Choosing => CustomerRoute.ShelfEnd,
+                _ => CustomerRoute.Checkout
+            };
+            buyer.yaw = 180;
+            if (buyer.phase == CustomerPhase.Leaving) CustomerRoute.Leave(buyer);
+            if (buyer.phase != CustomerPhase.Checkout) return;
+            foreach (var line in buyer.cart)
+            {
+                var source = State.shelf.stock.Find(s => s.Key == line.Key);
+                if (source == null) continue;
+                line.formula = source.formula;
+                source.count = Mathf.Max(0, source.count - line.count);
+            }
+        }
+
+        private void CancelVisit(Customer buyer)
+        {
+            foreach (var line in buyer.cart)
+            {
+                var original = State.shelf.stock.Find(s => s.Key == line.Key);
+                int fits = original == null ? 0 :
+                    Mathf.Min(line.count, (ShopShelf.Capacity - State.shelf.Used) / Catalog.Get(line.item).ShelfSize);
+                if (fits > 0) original.count += fits;
+                if (fits < line.count) AddCrate(line.item, line.count - fits, 0, formula: line.formula);
+            }
+            buyer.cart.Clear();
+            buyer.price = 0;
+            CustomerRoute.Leave(buyer);
+        }
+
         private void TickCustomer(float delta)
         {
-            if (State.phase != DayPhase.Trading) return;
-            if (State.customer == null)
+            var buyer = State.customer;
+            if (buyer == null)
             {
+                if (State.phase != DayPhase.Trading) return;
                 State.nextCustomer -= delta;
                 if (State.nextCustomer <= 0)
                 {
@@ -275,75 +311,124 @@ namespace DungeonsNShops
                 return;
             }
 
-            Customer customer = State.customer;
-            if (customer.phase == CustomerPhase.Checkout && customer.collected != 0) return;
-            customer.remaining -= delta;
-            if (customer.remaining > 0) return;
-            Dirty = true;
-            switch (customer.phase)
+            switch (buyer.phase)
             {
                 case CustomerPhase.Walking:
-                    customer.phase = CustomerPhase.Choosing;
-                    customer.remaining = 2;
+                    if (!CustomerRoute.Walk(buyer, delta)) return;
+                    buyer.phase = CustomerPhase.Choosing;
+                    buyer.remaining = .7f;
                     break;
                 case CustomerPhase.Choosing:
-                    if (BuildCart(customer))
-                    {
-                        customer.phase = CustomerPhase.Checkout;
-                        customer.remaining = 55;
-                        customer.payment = Money.Stacks(customer.price);
-                        break;
-                    }
-                    foreach (PlayerState player in State.players.Where(p => p.online && p.zone == Zone.Shop))
-                        Notify(player, State.shelf.Used == 0 ? "notice.empty" : "notice.expensive");
-                    Leave(customer);
+                    Browse(buyer, delta);
+                    return;
+                case CustomerPhase.Carrying:
+                    if (!CustomerRoute.Walk(buyer, delta)) return;
+                    buyer.phase = CustomerPhase.Checkout;
+                    buyer.payment = Money.Stacks(buyer.price);
+                    buyer.remaining = 55;
+                    buyer.yaw = 180;
                     break;
                 case CustomerPhase.Checkout:
-                    Leave(customer);
+                    if (buyer.collected != 0) return;
+                    buyer.remaining -= delta;
+                    if (buyer.remaining > 0) return;
+                    CancelVisit(buyer);
                     break;
                 case CustomerPhase.Leaving:
+                    if (!CustomerRoute.Walk(buyer, delta)) return;
                     State.customer = null;
                     State.nextCustomer = balance.customerInterval;
                     break;
             }
+            Dirty = true;
         }
 
-        private bool BuildCart(Customer customer)
+        private void Browse(Customer buyer, float delta)
         {
-            var stock = State.shelf.stock;
-            int limit = 2 + customer.archetype;
-            int offset = Random.Range(0, stock.Count);
-            for (int i = 0; i < stock.Count && customer.cart.Count < limit; i++)
+            if (buyer.pickingKey < 0)
             {
-                ShelfStock line = stock[(offset + i) % stock.Count];
-                if (line.count <= 0) continue;
-                int price = ShelfPrice(State, line);
-                if (price > Money.MaxPrice - customer.price) continue;
-                float ratio = price / (float)State.market[line.item];
-                float chance = Mathf.Clamp01((customer.archetype == 0 ? 1.32f : 1.65f) -
-                    balance.demandElasticity * Mathf.Max(0, ratio - 1));
-                if (Random.value >= chance) continue;
-                customer.cart.Add(new PurchaseLine { item = line.item, batch = line.batch, count = 1, unitPrice = price });
-                customer.price += price;
+                if (!CustomerRoute.Approach(buyer, CustomerRoute.ShelfEnd, delta)) return;
+                buyer.yaw = 180;
+                buyer.remaining -= delta;
+                if (buyer.remaining <= 0) ChooseNext(buyer);
+                return;
             }
 
-            // With one product available a customer can still buy a small batch.
-            if (customer.cart.Count == 1)
+            // Recalculate the item's location after each player action. Stock can move or sell out.
+            int used = 0;
+            foreach (var stock in State.shelf.stock)
             {
-                PurchaseLine line = customer.cart[0];
-                int available = stock.Find(s => s.Key == line.Key).count;
-                int extra = Mathf.Min(available - 1, limit - 1, (Money.MaxPrice - customer.price) / line.unitPrice);
-                line.count += extra;
-                customer.price += extra * line.unitPrice;
+                int size = Catalog.Get(stock.item).ShelfSize;
+                if (stock.Key == buyer.pickingKey && stock.count > 0)
+                {
+                    if (!CustomerRoute.Approach(buyer, CustomerRoute.AtProduct(used, size), delta)) return;
+                    buyer.yaw = 180;
+                    buyer.remaining -= delta;
+                    if (buyer.remaining > 0) return;
+                    var decision = CustomerDemand.Evaluate(State, buyer, stock, balance.demandElasticity);
+                    if (decision.reason == Choice.Take)
+                    {
+                        stock.count--;
+                        buyer.cart.Add(new PurchaseLine
+                        {
+                            item = stock.item, count = 1, batch = stock.batch,
+                            formula = stock.formula, unitPrice = decision.price
+                        });
+                        buyer.price += decision.price;
+                        RecordChoice(buyer, decision);
+                    }
+                    break;
+                }
+                used += stock.count * size;
             }
-
-            return customer.cart.Count > 0;
+            ChooseNext(buyer);
         }
 
-        private static void Leave(Customer customer)
+        private void ChooseNext(Customer buyer)
         {
-            customer.phase = CustomerPhase.Leaving;
-            customer.remaining = 3;
+            Dirty = true;
+            ShelfStock best = null;
+            CustomerNote chosen = null;
+            CustomerNote rejected = null;
+            if (buyer.cart.Count < CustomerDemand.Limit(buyer.Profession))
+            {
+                foreach (var stock in State.shelf.stock)
+                {
+                    if (stock.count <= 0 || buyer.cart.Exists(line => line.Key == stock.Key)) continue;
+                    var decision = CustomerDemand.Evaluate(State, buyer, stock, balance.demandElasticity);
+                    if (decision.reason != Choice.Take)
+                    {
+                        if (rejected == null || decision.utility > rejected.utility) rejected = decision;
+                        continue;
+                    }
+                    if (chosen != null && decision.utility <= chosen.utility) continue;
+                    chosen = decision;
+                    best = stock;
+                }
+            }
+
+            if (best != null)
+            {
+                buyer.pickingKey = best.Key;
+                buyer.remaining = CustomerRoute.PickSeconds;
+                return;
+            }
+            if (rejected != null) RecordChoice(buyer, rejected);
+            if (buyer.cart.Count > 0)
+                buyer.phase = CustomerPhase.Carrying;
+            else
+            {
+                foreach (PlayerState player in State.players.Where(p => p.online && p.zone == Zone.Shop))
+                    Notify(player, State.shelf.Used == 0 ? "notice.empty" : "market.noMatch");
+                CustomerRoute.Leave(buyer);
+            }
+        }
+
+        private static void RecordChoice(Customer buyer, CustomerNote note)
+        {
+            buyer.notes.Add(note);
+            Debug.Log($"[Market #{buyer.id}] {buyer.Profession} {note.reason} {(Item)note.item} at {note.price}, " +
+                      $"budget {buyer.budget}, main need {note.need}, class {note.classPercent}%, day {note.dayPercent}%, score {note.utility}");
         }
     }
 }

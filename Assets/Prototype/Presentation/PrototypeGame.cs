@@ -205,6 +205,8 @@ namespace DungeonsNShops
             if (player.HoldingCrate && target.Site != Site.Warehouse && target.Site != Site.Bin) return;
             if (target.Kind == ShopTargetKind.Crate)
                 Command(ActionKind.CarryCrate, target.Id);
+            else if (target.Kind == ShopTargetKind.Brew)
+                Command(ActionKind.TakeBrew, target.Id);
             else if (target.Kind == ShopTargetKind.Payment)
                 Command(ActionKind.Sell, target.Id, target.Index);
             else switch (target.Site)

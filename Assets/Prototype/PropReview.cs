@@ -66,7 +66,7 @@ namespace DungeonsNShops
                 meshBytes += UnityEngine.Profiling.Profiler.GetRuntimeMemorySizeLong(mesh);
                 triangles += (int)mesh.GetIndexCount(0) / 3;
                 Debug.Log($"PROP {name} {mesh.GetIndexCount(0)/3} tris {map.format}");
-                if (name is "VisoredHelm" or "Breeches" or "FieldCoat" or "KiteShield" or "HerbalBundle" or "Boots" or "CoalHeart" or "IronOre" or "Greatblade") subject.localRotation=Quaternion.Euler(0,180,0);
+                if (name is "VisoredHelm" or "Breeches" or "FieldCoat" or "KiteShield" or "HerbalBundle" or "Boots" or "CoalHeart" or "IronOre" or "Greatblade" or "GoblinChest" or "GoblinHut" or "GoblinTent") subject.localRotation=Quaternion.Euler(0,180,0);
                 Frame(camera,subject,16,-16,360,280,gallery,360*(i%columns) + (i/columns == rows-1 ? (columns*rows-names.Length)*180 : 0),280*(rows-1-i/columns));
                 subject.gameObject.SetActive(false);
                 UnityEngine.Object.Destroy(subject.gameObject);
@@ -91,17 +91,17 @@ namespace DungeonsNShops
                 var model = subject.GetChild(0);
                 model.localRotation = item switch
                 {
-                    Item.Blade => Quaternion.Euler(0, 0, -36),
+                    Item.Blade or Item.Staff or Item.Club or Item.Dagger => Quaternion.Euler(0, 0, -36),
                     Item.Greatblade => Quaternion.Euler(0, 0, 33),
                     Item.Tonic or Item.Ward or Item.Brew or Item.Focus => Quaternion.identity,
                     _ => Quaternion.Euler(0, 180, 0)
                 };
-                float pitch = item == Item.Trap ? 40 : item is Item.Blade or Item.Greatblade ? 2 : 9;
+                float pitch = item == Item.Trap ? 40 : Catalog.Get(i).Damage > 0 ? 2 : 9;
                 float yaw = item is Item.Shield or Item.Helm ? -21 : -10;
                 RenderIcon(camera, subject, pitch, yaw, 256, $"{destination}/{i}.png");
-                if (item is Item.Blade or Item.Greatblade)
+                if (Catalog.Get(i).Damage > 0)
                 {
-                    model.localRotation = Quaternion.Euler(0, item == Item.Blade ? 0 : 180, 0);
+                    model.localRotation = Quaternion.Euler(0, item == Item.Greatblade ? 180 : 0, 0);
                     RenderIcon(camera, subject, pitch, yaw, 128, $"{destination}/{i}_tall.png");
                 }
                 subject.gameObject.SetActive(false);

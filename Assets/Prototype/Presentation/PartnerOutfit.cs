@@ -9,7 +9,9 @@ namespace DungeonsNShops
     {
         private readonly CharacterWardrobe wardrobe;
         private readonly Transform model, pelvis, chest, head;
-        private readonly Transform right, left, footR, footL, sword, greatsword, shield, helmet, crate;
+        private readonly Transform right, left, footR, footL, shield, helmet, crate;
+        private readonly Dictionary<int, Transform> weapons = new();
+        private Transform held;
         private int clothes = -1;
         private float guard, crouch;
 
@@ -37,8 +39,12 @@ namespace DungeonsNShops
                 return socket;
             }
 
-            sword = Mount(Item.Blade, .85f);
-            greatsword = Mount(Item.Greatblade, 1.19f);
+            for (int item = 0; item < Catalog.Count; item++)
+            {
+                if (Catalog.Get(item).Damage <= 0) continue;
+                weapons[item] = Mount((Item)item, item == (int)Item.Greatblade ? 1.19f : .85f);
+                weapons[item].gameObject.SetActive(false);
+            }
             helmet = Mount(Item.Helm, .56f);
             shield = Mount(Item.Shield, .61f);
             crate = Mount(null, 1);
@@ -62,9 +68,14 @@ namespace DungeonsNShops
             }
             bool carrying = player.HoldingCrate;
             int weapon = carrying ? -1 : player.Weapon?.item ?? -1;
-            bool heavy = weapon == (int)Item.Greatblade;
-            sword.gameObject.SetActive(weapon == (int)Item.Blade);
-            greatsword.gameObject.SetActive(heavy);
+            bool heavy = weapon >= 0 && Catalog.Get(weapon).TwoHanded;
+            weapons.TryGetValue(weapon, out var blade);
+            if (held != blade)
+            {
+                if (held) held.gameObject.SetActive(false);
+                held = blade;
+                if (held) held.gameObject.SetActive(true);
+            }
             shield.gameObject.SetActive(player.HasShield && !heavy);
             crate.gameObject.SetActive(carrying);
 
@@ -93,13 +104,12 @@ namespace DungeonsNShops
                 Bend(left, grip - side * .24f, -side - up);
                 return;
             }
-            if (heavy || weapon == (int)Item.Blade)
+            if (blade)
             {
-                var blade = heavy ? greatsword : sword;
                 blade.rotation = model.rotation * Quaternion.Euler(0, 5 - 45 * strike, 69 - 81 * strike);
                 var hold = grip + side * ((heavy ? .04f : .31f) - .21f * strike) + up * (.10f + .22f * strike);
                 Bend(right, hold, side - up);
-                blade.position = right.position - .132f * up + .024f * forward + blade.right * (.29f * blade.localScale.x);
+                blade.position = right.position - .132f * up + .024f * forward + blade.right * (MedievalModels.Grip((Item)weapon) * blade.localScale.x);
                 if (heavy) Bend(left, right.position - blade.right * .15f, -side - up);
             }
             if (shield.gameObject.activeSelf)
@@ -112,7 +122,7 @@ namespace DungeonsNShops
         }
 
         // Two-joint IK keeps planted feet and hand contacts while preserving bone lengths.
-        private static void Bend(Transform tip, Vector3 target, Vector3 pole)
+        internal static void Bend(Transform tip, Vector3 target, Vector3 pole)
         {
             Transform mid = tip.parent, root = mid.parent;
             var rotation = tip.rotation;

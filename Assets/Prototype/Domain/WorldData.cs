@@ -4,13 +4,13 @@ using UnityEngine;
 
 namespace DungeonsNShops
 {
-    public enum Item { Tonic, Herb, Blade, Shield, Coat, Trap, Greatblade, Ore, Ember, Focus, Boots, Leggings, Helm, Ward, Brew }
+    public enum Item { Tonic, Herb, Blade, Shield, Coat, Trap, Greatblade, Ore, Ember, Focus, Boots, Leggings, Helm, Ward, Brew, Dagger, Club, Staff, Fang }
     public enum ArmorSlot { Feet, Legs, Torso, Head }
     public enum DayPhase { Preparation, Trading, Night }
     public enum NightChoice { Free, Working, Raiding, Sleeping }
     public enum Zone { Shop, Raid }
     public enum Site { None, Shelf, Warehouse, Register, Supplier, Bank, Bench, Gate, Bed, Exit, Decor, Sign, Bin }
-    public enum CustomerPhase { Walking, Choosing, Checkout, Leaving }
+    public enum CustomerPhase { Walking, Choosing, Checkout, Leaving, Carrying }
     public enum CraftStep { Mortar, Cauldron, Stir, Ingredients, Grind }
     public enum ReagentStage { Tray, Mortar, Ground, Pot }
     public enum EnemyPhase { Idle, Pursuit, Windup, Recovery, Defeated }
@@ -18,7 +18,7 @@ namespace DungeonsNShops
     {
         Stock, TakeCrate, Retrieve, Price, Open, Sell, Close, Order, Loan, Repay,
         BeginCraft, CraftZone, Stir, FinishCraft, CancelCraft, Enter, Exit, Sleep, Ready, Select,
-        Offhand, Use, Strike, Loot, Decor, CarryCrate, PlaceCrate, SelectCrate, MoveInventory, GrindIngredient, AddIngredient, ExpandBelt, DropCrate, DiscardCrate, CoatWeapon, PackStock
+        Offhand, Use, Strike, Loot, Decor, CarryCrate, PlaceCrate, SelectCrate, MoveInventory, GrindIngredient, AddIngredient, ExpandBelt, DropCrate, DiscardCrate, CoatWeapon, PackStock, TakeBrew
     }
 
     public readonly struct ItemDefinition
@@ -43,10 +43,11 @@ namespace DungeonsNShops
         {
             new(14), new(6), new(24, 24, shelfSize: 4), new(18, shelfSize: 3), new(25, shelfSize: 3),
             new(12, shelfSize: 2), new(42, 38, true, 6), new(10), new(36), new(24),
-            new(16, shelfSize: 2), new(21, shelfSize: 3), new(19, shelfSize: 2), new(26), new(20)
+            new(16, shelfSize: 2), new(21, shelfSize: 3), new(19, shelfSize: 2), new(26), new(20),
+            new(19, 17, shelfSize: 2), new(16, 21, shelfSize: 3), new(33, 30, true, 5), new(9)
         };
 
-        public const int Count = 15;
+        public const int Count = (int)Item.Fang + 1;
         public static bool Valid(int item) => item >= 0 && item < Count;
         public static ItemDefinition Get(int item) => Items[item];
         public static bool IsIngredient(int item) => item is (int)Item.Herb or (int)Item.Ore or (int)Item.Ember;
@@ -88,7 +89,7 @@ namespace DungeonsNShops
         public Vector3 position;
         public float yaw, pitch;
         public bool crouched, guarding;
-        public float swing, ward;
+        public float swing, ward, fireWard;
         public int armorPower;
         public int selected;
         public int quickSlots = InventoryLayout.StartingSlots;
@@ -158,14 +159,14 @@ namespace DungeonsNShops
     }
 
     [Serializable]
-    public sealed class PurchaseLine
+    public sealed partial class PurchaseLine
     {
         public int item, count, unitPrice, batch;
         public int Key => batch > 0 ? Catalog.Count + batch : item;
     }
 
     [Serializable]
-    public sealed class Customer
+    public sealed partial class Customer
     {
         public int id, archetype, price, collected;
         public List<PurchaseLine> cart = new();
@@ -185,10 +186,10 @@ namespace DungeonsNShops
     [Serializable]
     public sealed class ReagentPiece
     {
-        public int item, presses;
+        public int item, turns;
         public ReagentStage stage;
         public bool ground;
-        public float nextPress;
+        public float nextTurn;
     }
 
     [Serializable]
@@ -218,7 +219,7 @@ namespace DungeonsNShops
     }
 
     [Serializable]
-    public sealed class RaidState
+    public sealed partial class RaidState
     {
         public int id;
         public Enemy[] enemies;
@@ -229,9 +230,9 @@ namespace DungeonsNShops
     }
 
     [Serializable]
-    public sealed class WorldState
+    public sealed partial class WorldState
     {
-        public const int CurrentVersion = 6;
+        public const int CurrentVersion = 7;
         public int version = CurrentVersion;
         public int day = 1, money = 120, debt = 50, arrears, lastTax, lastPayment, nextId = 1;
         public DayPhase phase;
@@ -246,6 +247,7 @@ namespace DungeonsNShops
         public StationSession craft;
         public CraftEvent[] lastCraft;
         public int craftQuality;
+        public List<BenchDrop> benchBottles = new();
         public RaidState raid;
         public float nextCustomer;
     }

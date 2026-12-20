@@ -141,6 +141,7 @@ namespace DungeonsNShops
             notice.text = T(toast);
             if (!hud.gameObject.activeSelf) return;
             bool inRaid = player.zone == Zone.Raid;
+            DrawMarket(world, !inRaid && mode == ScreenMode.Play);
             info.text = inRaid ? T("hud.raid", world.day, world.raid.id, player.inventory.Where(s => s.cell < InventoryLayout.BackpackSize).Sum(s => InventoryLayout.Size(s.item).x * InventoryLayout.Size(s.item).y), InventoryLayout.BackpackSize) :
                 T("hud.shop", world.day, T("phase." + world.phase), Currency(world.money), Currency(world.debt));
             UpdateMeter(0, "HP", player.hp);
@@ -152,6 +153,7 @@ namespace DungeonsNShops
                     bindings.Display(Bind.Crate), ItemName(player.carriedCrate.item), player.carriedCrate.count)
                 : T("hud.main", ItemName(main),
                     main >= 0 && Catalog.Get(main).TwoHanded ? T("hud.both") : ItemName(player.Offhand));
+            if (player.fireWard > 0) hands.text += " · " + T("effect.fireResist", Mathf.CeilToInt(player.fireWard));
             help.text = inRaid ? T("hud.controls", bindings.Display(Bind.Use), bindings.Display(Bind.Inventory), bindings.Display(Bind.Crouch))
                 : T("hud.shopControls", bindings.Display(Bind.Interact), bindings.Display(Bind.Use),
                     bindings.Display(Bind.Crate), bindings.Display(Bind.Inventory));
@@ -194,6 +196,8 @@ namespace DungeonsNShops
                 var stock = focus.Site == Site.Shelf && focus.Index == 1 ? world.shelf.stock.Find(s => s.Key == focus.Id) : null;
                 if (stock != null) ShowItemInfo(stock.item, stock.formula, stock.count, default,
                     new Vector2(Screen.width * 0.52f, Screen.height * 0.54f), GameWorld.ShelfPrice(world, stock));
+                else if (focus.Kind == ShopTargetKind.Brew && world.benchBottles.Find(b => b.id == focus.Id) is { } drop)
+                    ShowItemInfo((int)Item.Brew, drop.formula, 1, default, new Vector2(Screen.width * .52f, Screen.height * .54f));
                 else tooltip.gameObject.SetActive(false);
             }
             prompt.text = target;
@@ -203,6 +207,8 @@ namespace DungeonsNShops
                 RaidState raid = world.raid;
                 if (raid.enemies.Any(e => e.phase == EnemyPhase.Windup && e.target == player.id))
                     raidHint.text = T("hud.threat");
+                else if (player.position.z < 12 && raid.seed != 0)
+                    raidHint.text = T("hud.fork");
                 else if (player.position.z >= 45 && !raid.bossUnlocked)
                     raidHint.text = raid.enemies.Take(raid.enemies.Length - 1).All(e => e.phase == EnemyPhase.Defeated)
                         ? T("hud.gather", Mathf.CeilToInt(raid.gatherRemaining)) : T("hud.clear");
@@ -224,6 +230,7 @@ namespace DungeonsNShops
                 return crate.quality > 0 ? hint + " " + T("warehouse.grade", crate.quality) : hint;
             }
 
+            if (focus.Kind == ShopTargetKind.Brew) return T("hud.interact", interact, T("hud.takeBrew"));
             if (focus.Kind == ShopTargetKind.Payment)
             {
                 Customer buyer = world.customer;

@@ -15,7 +15,8 @@ namespace DungeonsNShops
         private Vector3 previous;
         private bool placed;
         private float stride, gait, cycle, idleTime, attackWeight;
-        private const float Contact = 0.70f;
+        private float contact = .70f;
+        private SkinnedMeshRenderer animal;
         public CharacterWardrobe Wardrobe { get; private set; }
 
         public static CharacterMotion Spawn(Transform root, string family, string outfit, float scale, float stride)
@@ -28,6 +29,11 @@ namespace DungeonsNShops
             model.transform.localScale = Vector3.one * scale;
             var motion = model.AddComponent<CharacterMotion>();
             motion.Wardrobe = model.GetComponent<CharacterWardrobe>();
+            if (family == "Wolf")
+            {
+                motion.contact = .47f;
+                motion.animal = model.GetComponentInChildren<SkinnedMeshRenderer>();
+            }
             motion.stride = stride;
             motion.Bind(family);
             if (family == "Ember") motion.fire = new EmberEffects(model.transform);
@@ -70,7 +76,7 @@ namespace DungeonsNShops
             cycle = Mathf.Repeat(cycle + distance / (stride * transform.lossyScale.y), 1);
             idleTime = Mathf.Repeat(idleTime + dt, idle.GetAnimationClip().length);
             gait = Mathf.MoveTowards(gait, moving || distance > .001f ? 1 : 0, 9 * dt);
-            float action = swing > 0 ? Mathf.Lerp(1, Contact, swing / 0.36f) : Contact * windup;
+            float action = swing > 0 ? Mathf.Lerp(1, contact, swing / 0.36f) : contact * windup;
             bool acting = windup > 0 || swing > 0;
             attackWeight = Mathf.MoveTowards(attackWeight, acting ? 1 : 0, 10 * dt);
             if (acting) attack.SetTime(action * attack.GetAnimationClip().length);
@@ -96,6 +102,11 @@ namespace DungeonsNShops
             last = color;
             tint ??= new MaterialPropertyBlock();
             tint.SetColor(BaseColor, color);
+            if (!Wardrobe)
+            {
+                if (animal) animal.SetPropertyBlock(color == Color.white ? null : tint);
+                return;
+            }
             foreach (var part in Wardrobe.parts)
                 if (part.enabled) part.SetPropertyBlock(color == Color.white ? null : tint);
         }

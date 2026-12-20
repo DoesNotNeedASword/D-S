@@ -41,7 +41,7 @@ namespace DungeonsNShops
                 progress.text = brew.step == CraftStep.Stir
                     ? T("craft.Stir", brew.stir, balance.stirSeconds, balance.stirSeconds + 2)
                     : mortar?.stage == ReagentStage.Mortar
-                        ? T("craft.grind", ItemName(mortar.item), mortar.presses, GameWorld.PressesToGrind, added, brew.pieces.Count)
+                        ? T("craft.grind", ItemName(mortar.item), mortar.turns, GameWorld.TurnsToGrind, added, brew.pieces.Count)
                         : mortar?.stage == ReagentStage.Ground
                             ? T("craft.ground", ItemName(mortar.item), added, brew.pieces.Count)
                             : T("craft.Ingredients", added, brew.pieces.Count);
@@ -185,7 +185,7 @@ namespace DungeonsNShops
                 if (item == (int)Item.Brew) continue;
                 int selection = item;
                 RectTransform row = ui.Row(list, 37);
-                ui.Label(row, ItemName(item));
+                ui.Label(row, ItemName(item) + " ×" + GameWorld.OrderQuantity(world, item));
                 ui.Button(row, T("supplier.order", Currency(GameWorld.OrderCost(world, item))), () => command(ActionKind.Order, selection, 0));
             }
         }

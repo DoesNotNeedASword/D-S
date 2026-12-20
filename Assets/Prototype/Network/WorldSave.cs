@@ -63,13 +63,16 @@ namespace DungeonsNShops
             if (state == null || state.day < 1 || state.shelf == null ||
                 state.market == null || state.players == null || state.warehouse == null)
                 return null;
+            state.benchBottles ??= new();
             if (state.version == WorldState.CurrentVersion)
                 return state.market.Length == Catalog.Count ? state : null;
-            if (state.version == 5 && state.market.Length == 14)
+            if (state.version is 5 or 6 && state.market.Length == (state.version == 5 ? 14 : 15))
             {
+                int previous = state.market.Length;
                 Array.Resize(ref state.market, Catalog.Count);
-                state.market[(int)Item.Brew] = Catalog.Get((int)Item.Brew).BaseValue;
-                foreach (var player in state.players) player.armorPower = player.ward > 0 ? 40 : 0;
+                for (int i = previous; i < Catalog.Count; i++) state.market[i] = Catalog.Get(i).BaseValue;
+                if (state.version == 5)
+                    foreach (var player in state.players) player.armorPower = player.ward > 0 ? 40 : 0;
                 state.craft = null;
                 state.version = WorldState.CurrentVersion;
                 return state;

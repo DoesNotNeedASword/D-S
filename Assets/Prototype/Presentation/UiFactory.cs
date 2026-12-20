@@ -31,7 +31,7 @@ namespace DungeonsNShops
         {
             image.gameObject.SetActive(Catalog.Valid(item));
             if (!Catalog.Valid(item)) return;
-            bool tall = inBackpack && (Item)item is Item.Blade or Item.Greatblade;
+            bool tall = inBackpack && Catalog.Get(item).Damage > 0;
             var cache = tall ? tallIcons : icons;
             var texture = cache[item] ??= Resources.Load<Texture2D>("InventoryArt/" + item + (tall ? "_tall" : ""));
             if (image.texture == texture) return;

@@ -19,6 +19,7 @@ namespace DungeonsNShops
 
         public static Vector2Int Size(int item) => (Item)item switch
         {
+            Item.Dagger => new(1, 2), Item.Club => new(1, 3), Item.Staff => new(1, 5),
             Item.Blade => new(1, 4), Item.Greatblade => new(2, 5), Item.Shield => new(2, 3),
             Item.Coat => new(3, 2), Item.Leggings => new(2, 3), Item.Helm or Item.Trap => new(2, 2),
             Item.Boots => new(2, 1), Item.Herb => new(1, 2), _ => Vector2Int.one

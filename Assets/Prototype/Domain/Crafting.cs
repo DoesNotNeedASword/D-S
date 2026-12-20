@@ -3,10 +3,27 @@ using UnityEngine;
 
 namespace DungeonsNShops
 {
+    [System.Serializable]
+    public sealed class BenchDrop
+    {
+        public int id;
+        public PotionEffects formula;
+
+        // Two rows of eight. Additional bottles wait directly underneath the
+        // visible ones, with the oldest bottle in each spot collected first.
+        public const int Visible = 16;
+        public static Vector3 Position(int index)
+        {
+            int column = index % 8;
+            float offset = (column / 2 + .5f) * (column % 2 == 0 ? -1 : 1);
+            return Map.SitePosition(Site.Bench) + new Vector3(offset * .232f, 1.085f, (index / 8 % 2 - .5f) * .31f);
+        }
+    }
+
     public sealed partial class GameWorld
     {
         public const int MaxReagents = 6;
-        public const int PressesToGrind = 3;
+        public const int TurnsToGrind = 3;
 
         private string Craft(PlayerState player, GameAction action)
         {
@@ -71,10 +88,10 @@ namespace DungeonsNShops
                     Record(session, CraftStep.Mortar, index);
                     break;
                 case ActionKind.GrindIngredient:
-                    if (piece.stage != ReagentStage.Mortar || session.elapsed < piece.nextPress) return "error.sequence";
-                    piece.nextPress = session.elapsed + 0.20f;
-                    piece.presses++;
-                    if (piece.presses >= PressesToGrind)
+                    if (piece.stage != ReagentStage.Mortar || session.elapsed < piece.nextTurn) return "error.sequence";
+                    piece.nextTurn = session.elapsed + 0.20f;
+                    piece.turns++;
+                    if (piece.turns >= TurnsToGrind)
                     {
                         piece.stage = ReagentStage.Ground;
                         piece.ground = true;
@@ -122,9 +139,28 @@ namespace DungeonsNShops
 
             for (int item = 0; item < session.ingredients.Length; item++)
                 InventoryLayout.Consume(player, item, session.ingredients[item]);
-            AddCrate((int)Item.Brew, 1, 0, quality, formula);
             State.craft = null;
-            Notify(player, "notice.blend");
+            if (InventoryLayout.Add(player, (int)Item.Brew, 1, formula: formula))
+                Notify(player, "notice.blend");
+            else
+            {
+                State.benchBottles.Add(new BenchDrop { id = State.nextId++, formula = formula });
+                Notify(player, "notice.benchDrop");
+            }
+        }
+
+        private string TakeBrew(PlayerState player, Controls control, int id)
+        {
+            if (!At(player, Site.Bench) || State.craft?.owner == player.id || player.ready) return "error.reach";
+            var target = ShopTargets.Find(State, player.position, control.input.yaw, control.input.pitch,
+                player.HoldingCrate, player.EyeHeight);
+            if (target.Kind != ShopTargetKind.Brew || target.Id != id) return "error.reach";
+            var drop = State.benchBottles.Find(b => b.id == id);
+            if (drop == null) return "error.stock";
+            if (!InventoryLayout.Add(player, (int)Item.Brew, 1, formula: drop.formula)) return "error.capacity";
+            State.benchBottles.Remove(drop);
+            Notify(player, "notice.bottleTaken");
+            return null;
         }
 
         private void TickCraft(float delta)

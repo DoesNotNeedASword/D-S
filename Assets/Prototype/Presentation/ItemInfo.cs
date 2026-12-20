@@ -7,7 +7,7 @@ namespace DungeonsNShops
     {
         private string Effects(PotionEffects e)
         {
-            var parts = new List<string>(3);
+            var parts = new List<string>(4);
             void Add(string key, int value)
             {
                 if (value != 0) parts.Add(T(key) + " " + (value > 0 ? "+" : "") + value);
@@ -15,6 +15,7 @@ namespace DungeonsNShops
             Add("effect.hp", e.health);
             Add("effect.energy", e.energy);
             Add("effect.armor", e.armor);
+            if (e.fireResist != 0) parts.Add(T("effect.fireResist", e.fireResist));
             return parts.Count == 0 ? T("effect.inert") : string.Join(" · ", parts);
         }
 

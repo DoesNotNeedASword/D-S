@@ -70,6 +70,13 @@ namespace DungeonsNShops
             PlaceModel(parent, "SalvageBin").localPosition = position;
         }
 
+        // Local distance from the grip to the pivot of the exported mesh.
+        internal static float Grip(Item item) => item switch
+        {
+            Item.Blade => .405f, Item.Dagger => .165f, Item.Club => .205f, Item.Staff => .25f,
+            _ => .29f
+        };
+
         public void ItemModel(Transform parent, Item item)
         {
             switch (item)
@@ -82,7 +89,10 @@ namespace DungeonsNShops
                     break;
                 case Item.Blade:
                 case Item.Greatblade:
-                    PlaceModel(parent, item == Item.Blade ? "Longsword" : "Greatblade").localRotation = Quaternion.Euler(0, 0, -90);
+                case Item.Club:
+                case Item.Staff:
+                case Item.Dagger:
+                    PlaceModel(parent, item == Item.Blade ? "Longsword" : item.ToString()).localRotation = Quaternion.Euler(0, 0, -90);
                     break;
                 case Item.Shield:
                     PlaceModel(parent, "KiteShield").localRotation = Quaternion.Euler(90, 0, 0);
@@ -90,7 +100,7 @@ namespace DungeonsNShops
                 default:
                     string asset = item switch
                     {
-                        Item.Herb => "HerbalBundle", Item.Helm => "VisoredHelm", Item.Ore => "IronOre",
+                        Item.Fang => "WolfFang", Item.Herb => "HerbalBundle", Item.Helm => "VisoredHelm", Item.Ore => "IronOre",
                         Item.Ember => "CoalHeart", Item.Trap => "SpringTrap", Item.Coat => "FieldCoat",
                         Item.Boots => "Boots", Item.Leggings => "Breeches", _ => throw new System.ArgumentOutOfRangeException(nameof(item))
                     };

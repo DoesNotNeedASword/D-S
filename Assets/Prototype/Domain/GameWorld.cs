@@ -42,6 +42,7 @@ namespace DungeonsNShops
             State.craft = null;
             FillRack();
             if (State.customer?.id <= 0) State.customer = null;
+            RestoreMarket();
             if (State.raid?.id <= 0) State.raid = null;
         }
 
@@ -117,6 +118,7 @@ namespace DungeonsNShops
             {
                 ActionKind.Select or ActionKind.Offhand or ActionKind.Use or ActionKind.CoatWeapon or ActionKind.MoveInventory => Equipment(player, action),
                 ActionKind.Enter or ActionKind.Exit or ActionKind.Strike or ActionKind.Loot => Expedition(player, control, action),
+                ActionKind.TakeBrew => TakeBrew(player, control, action.value),
                 ActionKind.BeginCraft or ActionKind.CraftZone or ActionKind.GrindIngredient or ActionKind.AddIngredient or
                     ActionKind.Stir or ActionKind.FinishCraft or ActionKind.CancelCraft => Craft(player, action),
                 ActionKind.Sleep or ActionKind.Ready => Schedule(player, action.kind),
@@ -158,6 +160,7 @@ namespace DungeonsNShops
             control.strikeDelay -= delta;
             player.swing = Mathf.Max(0, player.swing - delta);
             player.ward = Mathf.Max(0, player.ward - delta);
+            player.fireWard = Mathf.Max(0, player.fireWard - delta);
             bool live = control.expires > 0 && !player.ready && player.night != NightChoice.Sleeping;
             bool canWalk = live && State.craft?.owner != player.id;
             Vector2 axes = canWalk ? Vector2.ClampMagnitude(input.axes, 1) : Vector2.zero;
@@ -182,7 +185,7 @@ namespace DungeonsNShops
 
             float speed = player.crouched ? 1.65f : control.blocking ? 2.3f : sprint ? 6.3f : 4.1f;
             Vector3 direction = Quaternion.Euler(0, player.yaw, 0) * new Vector3(axes.x, 0, axes.y);
-            Vector3 pos = Map.Move(player.zone, player.position, direction * (speed * delta), State.raid?.bossUnlocked == true);
+            Vector3 pos = Map.Move(player.zone, player.position, direction * (speed * delta), State.raid);
             control.verticalSpeed -= 15 * delta;
             pos.y = Mathf.Max(0, pos.y + control.verticalSpeed * delta);
             if (pos.y == 0) control.verticalSpeed = 0;

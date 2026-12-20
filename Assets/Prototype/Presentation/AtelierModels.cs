@@ -25,7 +25,7 @@ namespace DungeonsNShops
                 paint.SetTexture("_BaseMap", texture);
                 paint.SetFloat("_SurfaceKind", asset switch
                 {
-                    "CorkedFlask" => 1, "CoalHeart" => 2, "CoinStack" => 3, "Longsword" => 4, _ => 0
+                    "CorkedFlask" => 1, "CoalHeart" => 2, "CoinStack" => 3, _ => 0
                 });
                 paint.SetColor("_BaseColor", potion switch
                 {
