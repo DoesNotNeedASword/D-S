@@ -148,7 +148,7 @@ namespace DungeonsNShops
                 rigged[remote].Pose(partner.combat, 0);
             }
 
-            RenderHands(player, showHands && !making && inRaid && !player.combat.Disabled, delta);
+            RenderHands(player, showHands && !making && player.movingFurniture == 0 && !player.combat.Disabled, delta);
             if (making) return;
             if (inRaid && state.raid?.id > 0) RenderRaid(state.raid, delta);
             if (!inRaid)
@@ -166,7 +166,14 @@ namespace DungeonsNShops
 
             var weapon = player.Weapon;
             GameObject next = null;
-            if (weapon != null && Catalog.Get(weapon.item).Damage > 0)
+            var held = player.Held;
+            if (player.selected >= 2 && held != null)
+            {
+                var item = (Item)held.item;
+                if (!handWeapons.TryGetValue(item, out next))
+                    handWeapons[item] = next = models.HeldGoods(rightHand, item).gameObject;
+            }
+            else if (weapon != null && Catalog.Get(weapon.item).Damage > 0)
             {
                 var item = (Item)weapon.item;
                 if (!handWeapons.TryGetValue(item, out next)) handWeapons[item] = next = HandSword(item);
@@ -181,14 +188,20 @@ namespace DungeonsNShops
             shieldRaise = Mathf.MoveTowards(shieldRaise, player.guarding ? 1 : 0, delta * 9);
             rightHand.localPosition = new Vector3(0.38f - swing * 0.45f, -0.39f + swing * 0.21f, 0.77f + swing * 0.28f);
             rightHand.localRotation = Quaternion.Euler(14 - swing * 37, 18 - swing * 85, 73 - swing * 105);
-            if (weapon?.item == (int)Item.Bow)
+            if (player.selected >= 2)
             {
-                float loading = Mathf.Clamp01(player.reload / .9f);
-                rightHand.localPosition = new Vector3(.31f, -.19f - loading * .1f, .85f - swing * .12f);
-                rightHand.localRotation = Quaternion.Euler(0, -130, 83 - loading * 22);
-                readyArrow.gameObject.SetActive(player.reload < .42f);
+                rightHand.localPosition = new Vector3(.32f, -.27f + .1f * swing, .66f + .15f * swing);
+                rightHand.localRotation = Quaternion.Euler(4, -18, -7);
+            }
+            else if (weapon?.item == (int)Item.Bow)
+            {
+                float loading = Mathf.Clamp01(player.reload / Archery.ReloadSeconds);
+                float draw = player.draw;
+                rightHand.localPosition = new Vector3(.35f - draw * .07f, -.26f + draw * .09f - loading * .1f, .82f + draw * .04f - swing * .10f);
+                rightHand.localRotation = Quaternion.Euler(0, -130, 68 + 17 * draw - loading * 22);
+                readyArrow.gameObject.SetActive(loading < .55f && player.Count((int)Item.Arrow) > 0);
                 readyArrow.position = rightHand.position + camera.transform.TransformDirection(
-                    new Vector3(-.029f, .084f, -.105f + loading * .33f));
+                    new Vector3(-.029f, .084f, .145f - draw * .26f + loading * .12f));
                 readyArrow.rotation = camera.transform.rotation * Quaternion.Euler(86, -14, 0);
                 bowstring.Follow(readyArrow);
             }

@@ -15,7 +15,7 @@ namespace DungeonsNShops
             void Show(Enemy actor, float x, float z)
             {
                 actor.phase = EnemyPhase.Idle;
-                actor.looted = false;
+                actor.looted = actor.arrowsLooted = false;
                 actor.position = actor.home = new Vector3(x, 0, z);
                 actor.hp = actor.maxHp = 500;
                 actor.combat.effects.Clear();
@@ -32,17 +32,19 @@ namespace DungeonsNShops
                 hunter.phase = EnemyPhase.Defeated;
                 hunter.looted = true;
                 Show(archer, 0, 8);
+                InventoryLayout.Add(player, (int)Item.Arrow, 12);
+                Send(ActionKind.Strike);
                 cam.fieldOfView = 58;
             }
             if (tick == 10)
             {
                 world.ReceiveMove(player.id, new MoveInput { pitch = 6 });
-                Send(ActionKind.Strike);
+                Send(ActionKind.ReleaseBow);
             }
             if (tick == 39)
             {
                 archer.phase = EnemyPhase.Defeated;
-                archer.looted = true;
+                archer.looted = archer.arrowsLooted = true;
                 Show(shaman, 0, 8);
             }
             if (tick == 86)
@@ -61,6 +63,7 @@ namespace DungeonsNShops
                 player.inventory.Add(new InventoryStack { item = (int)bomb, count = 1, cell = InventoryLayout.HotbarStart + 3 });
                 world.ReceiveMove(player.id, new MoveInput { pitch = 8 });
                 Send(ActionKind.Select, 3);
+                Send(ActionKind.Use);
             }
             world.Tick(Step);
             view.Render(world.State, player, new Vector2(0, 7), Step, tick < 11);

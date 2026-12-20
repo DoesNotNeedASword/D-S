@@ -32,7 +32,7 @@ namespace DungeonsNShops
             Lot = item == Item.Brew ? 0 : day.Quantity(item);
             int displayed = 0;
             foreach (var stock in world.shelf.stock)
-                if (stock.item == line.item && stock.formula.Equals(line.formula)) displayed += stock.count;
+                if (stock.item == line.item && stock.formula.Equals(line.formula) && stock.coating.Equals(line.coating)) displayed += stock.count;
             // Smaller supplier lots increase scarcity. Many identical units on display reduce it.
             float supply = 1 + (GameWorld.OrderSize - (Lot == 0 ? GameWorld.OrderSize : Lot)) * .06f
                 - Mathf.Min(10, Mathf.Max(0, displayed - 1)) * .025f;

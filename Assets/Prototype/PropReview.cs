@@ -91,7 +91,7 @@ namespace DungeonsNShops
                 var model = subject.GetChild(0);
                 model.localRotation = item switch
                 {
-                    Item.Bow or Item.Blade or Item.Staff or Item.Club or Item.Dagger => Quaternion.Euler(0, 0, -36),
+                    Item.Bow or Item.Arrow or Item.Blade or Item.Staff or Item.Club or Item.Dagger => Quaternion.Euler(0, 0, -36),
                     Item.Greatblade => Quaternion.Euler(0, 0, 33),
                     Item.Tonic or Item.Ward or Item.Brew or Item.Focus => Quaternion.identity,
                     _ => Quaternion.Euler(0, 180, 0)

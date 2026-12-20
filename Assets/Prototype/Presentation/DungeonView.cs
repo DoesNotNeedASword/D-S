@@ -181,7 +181,14 @@ namespace DungeonsNShops
                 bool defeated = enemy.phase == EnemyPhase.Defeated;
                 GameObject actor = enemies[i];
                 actor.SetActive(!state.Sealed(enemy.position) && !defeated && (enemy.kind != RaidSpecies.Guardian || state.bossUnlocked));
-                loot[i].SetActive(defeated && !enemy.looted);
+                bool arrowsOnly = enemy.kind == RaidSpecies.Archer && enemy.looted && !enemy.arrowsLooted;
+                if (arrowsOnly && loot[i].name != "Loose arrows")
+                {
+                    Object.Destroy(loot[i]);
+                    loot[i] = DroppedItem(Item.Arrow, enemy.position, .62f);
+                    loot[i].name = "Loose arrows";
+                }
+                loot[i].SetActive(defeated && enemy.HasLoot);
                 if (loot[i].activeSelf) loot[i].transform.position = enemy.position;
                 if (!actor.activeSelf) continue;
                 float size = enemy.kind switch { RaidSpecies.Guardian => 1.65f, RaidSpecies.Shaman => .77f, _ => 1 };

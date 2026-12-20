@@ -4,7 +4,7 @@ using UnityEngine.InputSystem;
 
 namespace DungeonsNShops
 {
-    internal enum Bind { Jump, Sprint, Interact, Use, Inventory, Crate, Crouch, Furniture }
+    internal enum Bind { Jump, Sprint, Interact, Use, Inventory, Crate, Crouch, Furniture, Batch }
 
     internal interface IPlayerInput
     {
@@ -13,6 +13,7 @@ namespace DungeonsNShops
         bool Pressed(Bind action);
         bool Held(Bind action);
         bool Attack { get; }
+        bool AttackReleased { get; }
         int Slot { get; }
     }
 
@@ -23,12 +24,13 @@ namespace DungeonsNShops
         public bool Pressed(Bind action) => false;
         public bool Held(Bind action) => false;
         public bool Attack => false;
+        public bool AttackReleased => false;
         public int Slot => -1;
     }
 
     internal sealed class InputSettings
     {
-        private static readonly Key[] Defaults = { Key.Space, Key.LeftShift, Key.E, Key.Q, Key.Tab, Key.R, Key.C, Key.B };
+        private static readonly Key[] Defaults = { Key.Space, Key.LeftShift, Key.E, Key.Q, Key.Tab, Key.R, Key.C, Key.B, Key.T };
         private readonly Key[] keys = new Key[Defaults.Length];
         public float Sensitivity { get; private set; } = PlayerPrefs.GetFloat("prototype.sensitivity", 1);
         public float Volume { get; private set; } = PlayerPrefs.GetFloat("prototype.volume", 0.8f);
@@ -129,6 +131,7 @@ namespace DungeonsNShops
         public bool Pressed(Bind action) => Keyboard.current?[settings.Get(action)].wasPressedThisFrame == true;
         public bool Held(Bind action) => Keyboard.current?[settings.Get(action)].isPressed == true;
         public bool Attack => attack.WasPressedThisFrame();
+        public bool AttackReleased => attack.WasReleasedThisFrame();
         public int Slot
         {
             get

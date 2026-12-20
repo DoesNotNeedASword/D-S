@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace DungeonsNShops
 {
-    public enum Item { Tonic, Herb, Blade, Shield, Coat, Trap, Greatblade, Ore, Ember, Focus, Boots, Leggings, Helm, Ward, Brew, Dagger, Club, Staff, Fang, Bow, ShardBomb, FireBomb, FrostBomb, GasBomb }
+    public enum Item { Tonic, Herb, Blade, Shield, Coat, Trap, Greatblade, Ore, Ember, Focus, Boots, Leggings, Helm, Ward, Brew, Dagger, Club, Staff, Fang, Bow, ShardBomb, FireBomb, FrostBomb, GasBomb, Arrow }
     public enum ArmorSlot { Feet, Legs, Torso, Head }
     public enum DayPhase { Preparation, Trading, Night }
     public enum NightChoice { Free, Working, Raiding, Sleeping }
@@ -19,7 +19,8 @@ namespace DungeonsNShops
         Stock, TakeCrate, Retrieve, Price, Open, Sell, Close, Order, Loan, Repay,
         BeginCraft, CraftZone, Stir, FinishCraft, CancelCraft, Enter, Exit, Sleep, Ready, Select,
         Offhand, Use, Strike, Loot, Decor, CarryCrate, PlaceCrate, SelectCrate, MoveInventory, GrindIngredient, AddIngredient, ExpandBelt, DropCrate, DiscardCrate, CoatWeapon, PackStock, TakeBrew, OpenBossGate,
-        LiftFurniture, BuyFurniture, RotateFurniture, PlaceFurniture, CancelFurniture, TransferChest
+        LiftFurniture, BuyFurniture, RotateFurniture, PlaceFurniture, CancelFurniture, TransferChest,
+        ReleaseBow, CancelDraw, DepositItem, NextBatch
     }
 
     public readonly struct ItemDefinition
@@ -46,10 +47,11 @@ namespace DungeonsNShops
             new(12, shelfSize: 2), new(42, 38, true, 6), new(10), new(36), new(24),
             new(16, shelfSize: 2), new(21, shelfSize: 3), new(19, shelfSize: 2), new(26), new(20),
             new(19, 17, shelfSize: 2), new(16, 21, shelfSize: 3), new(33, 30, true, 5), new(9),
-            new(36, 21, true, 4), new(16), new(22), new(22), new(19)
+            new(36, 21, true, 4), new(16), new(22), new(22), new(19), new(2)
         };
 
-        public const int Count = (int)Item.GasBomb + 1;
+        public const int Count = (int)Item.Arrow + 1;
+        public static bool CanUse(int item) => PotionEffects.IsBottle(item) || IsBomb(item) || item == (int)Item.Trap;
         public static bool IsBomb(int item) => item is >= (int)Item.ShardBomb and <= (int)Item.GasBomb;
         public static bool Valid(int item) => item >= 0 && item < Count;
         public static ItemDefinition Get(int item) => Items[item];
@@ -92,6 +94,9 @@ namespace DungeonsNShops
         public float yaw, pitch;
         public bool crouched, guarding;
         public float swing, ward, fireWard, reload;
+        public bool drawing;
+        public float draw;
+        public void LowerBow() { drawing = false; draw = 0; }
         public CombatState combat = CombatState.Adventurer();
         public int armorPower;
         public int selected;
@@ -112,9 +117,10 @@ namespace DungeonsNShops
             foreach (var stack in inventory) if (stack.item == item) count += stack.count;
             return count;
         }
-        public int Main => HoldingCrate || movingFurniture != 0 ? -1 : Quick(selected)?.item ?? -1;
-        public InventoryStack Weapon => selected == 1 && Quick(1) is { } secondary && Catalog.Get(secondary.item).Damage > 0
-            ? secondary : Quick(0);
+        public InventoryStack Held => HoldingCrate || movingFurniture != 0 ? null : Quick(selected);
+        public int Main => Held?.item ?? -1;
+        public InventoryStack Weapon => selected >= 2 || HoldingCrate || movingFurniture != 0 ? null :
+            selected == 1 && Quick(1) is { } secondary && Catalog.Get(secondary.item).Damage > 0 ? secondary : Quick(0);
         public int Offhand => Quick(1)?.item ?? -1;
         public bool HasShield => !HoldingCrate && movingFurniture == 0 && Offhand == (int)Item.Shield;
         public bool HasCoat => inventory.Exists(s => s.cell == InventoryLayout.ArmorStart + (int)ArmorSlot.Torso);
@@ -122,7 +128,7 @@ namespace DungeonsNShops
     }
 
     [Serializable]
-    public sealed class Crate
+    public sealed partial class Crate
     {
         public int id, item, count, unitCost, quality;
         public int rackSlot = -1;
@@ -157,7 +163,7 @@ namespace DungeonsNShops
     public sealed class ShelfStock
     {
         public int item, count, manualPrice, batch, display;
-        public PotionEffects formula;
+        public PotionEffects formula, coating;
         public int Key => batch > 0 ? Catalog.Count + batch : item;
         public bool marketPrice = true;
     }
@@ -166,6 +172,7 @@ namespace DungeonsNShops
     public sealed partial class PurchaseLine
     {
         public int item, count, unitPrice, batch;
+        public PotionEffects coating;
         public int Key => batch > 0 ? Catalog.Count + batch : item;
     }
 
@@ -223,7 +230,8 @@ namespace DungeonsNShops
         public int kind;
         public EnemyPhase phase;
         public string target;
-        public bool looted;
+        public bool looted, arrowsLooted;
+        public bool HasLoot => !looted || (kind == RaidSpecies.Archer && !arrowsLooted);
     }
 
     [Serializable]
@@ -239,7 +247,7 @@ namespace DungeonsNShops
     [Serializable]
     public sealed partial class WorldState
     {
-        public const int CurrentVersion = 10;
+        public const int CurrentVersion = 11;
         public int version = CurrentVersion;
         public int day = 1, money = 120, debt = 50, arrears, lastTax, lastPayment, nextId = 1;
         public DayPhase phase;

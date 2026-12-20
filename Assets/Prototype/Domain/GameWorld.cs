@@ -32,6 +32,7 @@ namespace DungeonsNShops
                 AddCrate((int)Item.Herb, 5, 0);
                 AddCrate((int)Item.Ore, 2, 0);
                 AddCrate((int)Item.Bow, 1, 0);
+                AddCrate((int)Item.Arrow, 12, 0);
                 for (int item = (int)Item.ShardBomb; item <= (int)Item.GasBomb; item++) AddCrate(item, 2, 0);
             }
 
@@ -39,6 +40,7 @@ namespace DungeonsNShops
             {
                 player.combat ??= CombatState.Adventurer();
                 player.combat.EnsureCapacity();
+                player.LowerBow();
                 player.movingFurniture = 0;
                 player.online = false;
                 player.ready = false;
@@ -94,6 +96,7 @@ namespace DungeonsNShops
             if (player == null)
                 return;
 
+            player.LowerBow();
             player.movingFurniture = 0;
             player.online = false;
             player.ready = false;
@@ -130,13 +133,16 @@ namespace DungeonsNShops
             Dirty = true;
             bool adjusting = action.kind is ActionKind.PlaceFurniture or ActionKind.RotateFurniture or ActionKind.CancelFurniture;
             bool handsBusy = (player.movingFurniture != 0 && !adjusting) || player.HoldingCrate && action.kind is not (ActionKind.PlaceCrate or ActionKind.DropCrate
-                or ActionKind.DiscardCrate or ActionKind.Stock or ActionKind.TakeCrate);
+                or ActionKind.DiscardCrate or ActionKind.Stock or ActionKind.TakeCrate or ActionKind.NextBatch);
+            if (action.kind is ActionKind.CancelDraw or ActionKind.MoveInventory or ActionKind.Select || player.combat.Disabled)
+                player.LowerBow();
+            if (action.kind == ActionKind.CancelDraw) return;
             string error = player.combat.Disabled ? "error.disabled" : handsBusy ? "error.handsBusy" : action.kind switch
             {
                 ActionKind.LiftFurniture or ActionKind.RotateFurniture or ActionKind.PlaceFurniture or
                     ActionKind.CancelFurniture or ActionKind.TransferChest or ActionKind.BuyFurniture => Furnish(player, control.input, action),
                 ActionKind.Select or ActionKind.Offhand or ActionKind.Use or ActionKind.CoatWeapon or ActionKind.MoveInventory => Equipment(player, action),
-                ActionKind.OpenBossGate or ActionKind.Enter or ActionKind.Exit or ActionKind.Strike or ActionKind.Loot => Expedition(player, control, action),
+                ActionKind.OpenBossGate or ActionKind.Enter or ActionKind.Exit or ActionKind.Strike or ActionKind.ReleaseBow or ActionKind.Loot => Expedition(player, control, action),
                 ActionKind.TakeBrew => TakeBrew(player, control, action.value),
                 ActionKind.BeginCraft or ActionKind.CraftZone or ActionKind.GrindIngredient or ActionKind.AddIngredient or
                     ActionKind.Stir or ActionKind.FinishCraft or ActionKind.CancelCraft => Craft(player, action),
@@ -177,6 +183,12 @@ namespace DungeonsNShops
             control.expires -= delta;
             control.regenDelay -= delta;
             control.strikeDelay -= delta;
+            if (player.drawing)
+            {
+                if (player.combat.Disabled || player.zone != Zone.Raid || player.Main != (int)Item.Bow)
+                    player.LowerBow();
+                else player.draw = Mathf.Clamp01(player.draw + delta / Archery.FullDrawSeconds);
+            }
             player.reload = Mathf.Max(0, player.reload - delta);
             player.swing = Mathf.Max(0, player.swing - delta);
             player.ward = Mathf.Max(0, player.ward - delta);

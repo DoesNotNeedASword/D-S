@@ -19,13 +19,15 @@ namespace DungeonsNShops
 
         public static Vector2Int Size(int item) => (Item)item switch
         {
-            Item.Bow => new(2, 4), Item.Dagger => new(1, 2), Item.Club => new(1, 3), Item.Staff => new(1, 5),
+            Item.Bow => new(2, 4), Item.Dagger or Item.Arrow => new(1, 2), Item.Club => new(1, 3), Item.Staff => new(1, 5),
             Item.Blade => new(1, 4), Item.Greatblade => new(2, 5), Item.Shield => new(2, 3),
             Item.Coat => new(3, 2), Item.Leggings => new(2, 3), Item.Helm or Item.Trap => new(2, 2),
             Item.Boots => new(2, 1), Item.Herb => new(1, 2), _ => Vector2Int.one
         };
 
-        private static int Limit(int item) => Catalog.IsIngredient(item) ? 8 :
+        public const int ArrowStack = 30;
+
+        private static int Limit(int item) => item == (int)Item.Arrow ? ArrowStack : Catalog.IsIngredient(item) ? 8 :
             Catalog.Get(item).Damage > 0 || item == (int)Item.Shield || Catalog.ArmorPosition(item) >= 0 ? 1 : 4;
 
         public static int BeltPrice(PlayerState player) => (player.quickSlots - StartingSlots + 1) * Money.Silver;
@@ -70,14 +72,14 @@ namespace DungeonsNShops
         }
 
         // Atomic for multi-unit pickups. Failed placement leaves both inventory and loot source intact.
-        public static bool Add(PlayerState player, int item, int count, bool unsecured = false, PotionEffects formula = default)
+        public static bool Add(PlayerState player, int item, int count, bool unsecured = false, PotionEffects formula = default, PotionEffects coating = default)
         {
             if (!Catalog.Valid(item) || count <= 0) return false;
             var changes = new List<(InventoryStack stack, int added)>();
             int limit = Limit(item);
             foreach (var stack in player.inventory)
             {
-                if (stack.item != item || !stack.formula.Equals(formula) || stack.count >= limit) continue;
+                if (stack.item != item || !stack.formula.Equals(formula) || !stack.coating.Equals(coating) || stack.count >= limit) continue;
                 int added = Math.Min(count, limit - stack.count);
                 stack.count += added;
                 if (unsecured) stack.unsecured += added;
@@ -99,7 +101,7 @@ namespace DungeonsNShops
                     return false;
                 }
                 int added = Math.Min(count, limit);
-                var stack = new InventoryStack { item = item, count = added, cell = cell, formula = formula, unsecured = unsecured ? added : 0 };
+                var stack = new InventoryStack { item = item, count = added, cell = cell, formula = formula, coating = coating, unsecured = unsecured ? added : 0 };
                 player.inventory.Add(stack);
                 changes.Add((stack, added));
                 count -= added;
@@ -158,7 +160,7 @@ namespace DungeonsNShops
                 bool weapon = Catalog.Get(source.item).Damage > 0;
                 if (slot == 0 && !weapon || slot == 1 && (TwoHands(player) ||
                     source.item != (int)Item.Shield && (!weapon || Catalog.Get(source.item).TwoHanded)) ||
-                    slot >= 2 && (weapon || source.item == (int)Item.Shield || Catalog.ArmorPosition(source.item) >= 0))
+                    slot >= 2 && (weapon || source.item == (int)Item.Shield))
                     return "error.hands";
             }
 
@@ -178,6 +180,7 @@ namespace DungeonsNShops
                 if (shield != null) shield.cell = HotbarStart + 1;
                 return "error.capacity";
             }
+            if (player.selected == 1 && TwoHands(player)) player.selected = 0;
             return null;
         }
 

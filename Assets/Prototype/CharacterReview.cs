@@ -79,7 +79,7 @@ namespace DungeonsNShops
             world.Execute(player.id, new GameAction { operation = 1, kind = ActionKind.Enter });
             player.position = new Vector3(0, 0, 4);
             var raid = world.State.raid;
-            foreach (var e in raid.enemies) { e.phase = EnemyPhase.Defeated; e.looted = true; }
+            foreach (var e in raid.enemies) { e.phase = EnemyPhase.Defeated; e.looted = e.arrowsLooted = true; }
             if (mode == "Ember")
             {
                 raid.bossUnlocked = true;

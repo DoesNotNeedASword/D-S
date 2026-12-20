@@ -14,9 +14,7 @@ namespace DungeonsNShops
             {
                 case ActionKind.Select:
                     if (action.value < 0 || action.value >= player.quickSlots) return "error.beltLocked";
-                    if (action.value >= 2 && player.Quick(action.value) is { } quick &&
-                        (PotionEffects.IsBottle(quick.item) || quick.item == (int)Item.Trap || Catalog.IsBomb(quick.item)))
-                        return UseItem(player, quick);
+                    if (action.value == 1 && InventoryLayout.TwoHands(player)) return "error.hands";
                     player.selected = action.value;
                     return null;
                 case ActionKind.MoveInventory:
@@ -103,8 +101,11 @@ namespace DungeonsNShops
                     control.verticalSpeed = 0;
                     Notify(player, "notice.return");
                     return null;
+                case ActionKind.ReleaseBow:
+                    return ReleaseBow(player, control);
                 case ActionKind.Strike:
-                    Strike(player, control);
+                    if (player.Main == (int)Item.Bow) return DrawBow(player, control);
+                    if (player.selected < 2) Strike(player, control);
                     return null;
                 case ActionKind.Loot:
                     return Loot(player, action.value);
@@ -129,6 +130,7 @@ namespace DungeonsNShops
             InventoryLayout.EndRaid(player, extract);
             player.combat.effects.Clear();
             player.reload = 0;
+            player.LowerBow();
             player.zone = Zone.Shop;
             player.position = Map.ShopReturn;
             player.yaw = 180;
@@ -145,14 +147,6 @@ namespace DungeonsNShops
             Vector3 aim = Look(control, player);
             Vector3 origin = player.position + Vector3.up * player.EyeHeight;
             var weapon = player.Weapon;
-            if (weapon?.item == (int)Item.Bow)
-            {
-                Launch(new Projectile { kind = Missile.Arrow, origin = origin, velocity = aim * 24,
-                    left = 2, coating = weapon.coating });
-                weapon.coating = default;
-                player.reload = control.strikeDelay = .9f;
-                return;
-            }
             Enemy nearest = null;
             float distance = 2.85f;
             foreach (Enemy enemy in raid.enemies)
@@ -179,6 +173,12 @@ namespace DungeonsNShops
                 Map.Distance(player.position, drop.Position) > 2.8f ||
                 !Map.Visible(player.position, drop.Position, raid)) return "error.loot";
 
+            if (index >= 0 && index < raid.enemies.Length && raid.enemies[index].kind == RaidSpecies.Archer)
+            {
+                if (!LootArcher(player, raid.enemies[index])) return "error.capacity";
+                Notify(player, "notice.loot");
+                return null;
+            }
             if (!InventoryLayout.Add(player, (int)drop.Item, count, unsecured: true)) return "error.capacity";
             if (index == -1) raid.cacheTaken = true;
             else if (index >= raid.enemies.Length) raid.veinsTaken |= 1 << (index - raid.enemies.Length);
@@ -207,7 +207,7 @@ namespace DungeonsNShops
             Enemy enemy = raid.enemies[index];
             pickup = new DungeonPickup(enemy.position, RaidSpecies.Loot(enemy.kind, raid.Plan.Legacy));
             count = RaidSpecies.Get(enemy.kind).Count;
-            return enemy.phase == EnemyPhase.Defeated && !enemy.looted;
+            return enemy.phase == EnemyPhase.Defeated && enemy.HasLoot;
         }
 
         public static int NearbyLoot(PlayerState player, RaidState raid)

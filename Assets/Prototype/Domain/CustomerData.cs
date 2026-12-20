@@ -57,7 +57,7 @@ namespace DungeonsNShops
             return day;
         }
 
-        public int Quantity(Item item) => news switch
+        public int Quantity(Item item) => item == Item.Arrow ? 12 : news switch
         {
             MarketEvent.Dragon when item is Item.Coat or Item.Ember => 4,
             MarketEvent.Tournament when IsArmament(item) => 4,

@@ -72,12 +72,19 @@ namespace DungeonsNShops
                 foreach (var player in state.players) player.combat = CombatState.Adventurer();
                 if (state.raid?.id > 0) state.raid.InitializeCombat(true);
             }
-            if (state.version is >= 7 and <= 9)
+            if (state.version == 10 && state.raid?.id > 0)
             {
-                if (state.market.Length != 19 && state.market.Length != Catalog.Count) return null;
-                if (state.customer?.pickingKey >= 19 && state.market.Length == 19)
-                    state.customer.pickingKey += Catalog.Count - 19;
+                foreach (var enemy in state.raid.enemies) enemy.arrowsLooted = enemy.looted;
+                state.raid.projectiles ??= new();
+                foreach (var shot in state.raid.projectiles)
+                    if (shot.kind == Missile.Arrow && shot.enemyKind < 0) shot.power = 21;
+            }
+            if (state.version is >= 7 and <= 10)
+            {
                 int previous = state.market.Length;
+                if (previous != (state.version == 10 ? 24 : 19) && previous != Catalog.Count) return null;
+                if (state.customer?.pickingKey >= previous)
+                    state.customer.pickingKey += Catalog.Count - previous;
                 Array.Resize(ref state.market, Catalog.Count);
                 for (int i = previous; i < Catalog.Count; i++) state.market[i] = Catalog.Get(i).BaseValue;
                 state.version = WorldState.CurrentVersion;

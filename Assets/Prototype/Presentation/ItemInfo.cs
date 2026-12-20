@@ -35,7 +35,8 @@ namespace DungeonsNShops
             else if (Catalog.Get(item).Damage > 0)
             {
                 var hit = Hit.Weapon((Item)item);
-                details += "\n" + T("combat.damage", T("damage." + hit.Type), hit.Power) +
+                details += "\n" + T("combat.damage", T("damage." + hit.Type),
+                    item == (int)Item.Bow ? Archery.MinPower + "–" + hit.Power : hit.Power.ToString()) +
                     (Catalog.Get(item).TwoHanded ? " · " + T("hud.both") : "");
                 details += "\n" + T("combat.chance", T("status." + hit.Effect), hit.Chance);
                 if (item == (int)Item.Bow) details += "\n" + T("combat.bow");

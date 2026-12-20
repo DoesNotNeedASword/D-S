@@ -747,13 +747,13 @@
     },
     {
       "key": "bind.crate",
-      "ru": "Бросить ящик",
-      "en": "Throw crate"
+      "ru": "Переложить предмет / бросить ящик / повернуть мебель",
+      "en": "Deposit item / throw crate / turn furniture"
     },
     {
       "key": "hud.shopControls",
-      "ru": "{0} действие · {1} взять товар · {2} бросить ящик · {3} рюкзак · {4} удерживать для переноса",
-      "en": "{0} interact · {1} take goods · {2} throw crate · {3} backpack · hold {4} to move"
+      "ru": "{0} действие · {1} взять / применить · {2} переложить / бросить ящик · {3} рюкзак · зажать {4} для переноса",
+      "en": "{0} interact · {1} take / use · {2} deposit / throw crate · {3} backpack · hold {4} to move"
     },
     {
       "key": "hud.crateActive",
@@ -764,11 +764,6 @@
       "key": "hud.crateStored",
       "ru": "[{0}] Взять в руки ящик · {1} ×{2}",
       "en": "[{0}] Equip crate · {1} ×{2}"
-    },
-    {
-      "key": "hud.crateFocus",
-      "ru": "{0} ×{1}  ·  [{2}] Взять ящик  ·  [{3}] Взять 1 в рюкзак",
-      "en": "{0} ×{1}  ·  [{2}] Pick up crate  ·  [{3}] Take one to backpack"
     },
     {
       "key": "hud.stock",
@@ -957,8 +952,8 @@
     },
     {
       "key": "hud.controls",
-      "ru": "WASD · ЛКМ атака · ПКМ щит · {0} предмет · {1} рюкзак · {2} присесть",
-      "en": "WASD · LMB attack · RMB shield · {0} use · {1} inventory · {2} crouch"
+      "ru": "ЛКМ атака / применение · ПКМ щит · {0} применить · {1} рюкзак · {2} присесть",
+      "en": "LMB attack / use · RMB shield · {0} use · {1} inventory · {2} crouch"
     },
     {
       "key": "hud.crouched",
@@ -1119,11 +1114,6 @@
       "key": "inventory.pack",
       "ru": "Перетащите товар сюда, чтобы упаковать на склад",
       "en": "Drop backpack stock here to pack a warehouse crate"
-    },
-    {
-      "key": "error.packCoating",
-      "ru": "Сначала израсходуйте покрытие клинка.",
-      "en": "Use the blade coating before packing it for sale."
     },
     {
       "key": "notice.benchDrop",
@@ -1317,13 +1307,13 @@
     },
     {
       "key": "combat.bow",
-      "ru": "ЛКМ · выстрел. Запас стрел не ограничен.",
-      "en": "LMB · shoot. Unlimited arrows."
+      "ru": "Зажмите ЛКМ для натяжения. Отпустите, чтобы выстрелить. Требуется стрела.",
+      "en": "Hold LMB to draw. Release to shoot. Requires an arrow."
     },
     {
       "key": "combat.throw",
-      "ru": "На пояс · бросок по номеру ячейки в рейде",
-      "en": "Equip on belt and use the slot key in a raid."
+      "ru": "Выберите карман и нажмите ЛКМ для броска в рейде.",
+      "en": "Select the belt slot and press LMB to throw in a raid."
     },
     {
       "key": "bomb.ShardBomb",
@@ -1354,6 +1344,111 @@
       "key": "error.disabled",
       "ru": "Дождитесь окончания эффекта.",
       "en": "Wait until you can act again."
+    },
+    {
+      "key": "item.24",
+      "ru": "Стрела",
+      "en": "Arrow"
+    },
+    {
+      "key": "bind.batch",
+      "ru": "Сменить стопку в ящике",
+      "en": "Cycle crate stack"
+    },
+    {
+      "key": "bow.draw",
+      "ru": "Натяжение {0}%   ·   Урон {1}",
+      "en": "Draw {0}%   ·   Damage {1}"
+    },
+    {
+      "key": "bow.ammo",
+      "ru": "Стрелы ×{0}",
+      "en": "Arrows ×{0}"
+    },
+    {
+      "key": "error.arrows",
+      "ru": "Нет стрел. Купите их у поставщика или заберите у лучника.",
+      "en": "Out of arrows. Visit the supplier or loot an archer."
+    },
+    {
+      "key": "error.drawStamina",
+      "ru": "Для выстрела нужно 12 выносливости.",
+      "en": "Shooting requires 12 stamina."
+    },
+    {
+      "key": "hand.use",
+      "ru": "ЛКМ применить",
+      "en": "LMB to use"
+    },
+    {
+      "key": "hand.sale",
+      "ru": "[{0}] На продажу · {1} ×1",
+      "en": "[{0}] Display for sale · {1} ×1"
+    },
+    {
+      "key": "hand.box",
+      "ru": "[{0}] В этот ящик · {1} ×1",
+      "en": "[{0}] Into this crate · {1} ×1"
+    },
+    {
+      "key": "hand.rack",
+      "ru": "[{0}] На стеллаж · {1} ×1",
+      "en": "[{0}] Onto this rack · {1} ×1"
+    },
+    {
+      "key": "box.goods",
+      "ru": "{0}   ·   {1}/{2}",
+      "en": "{0}   ·   {1}/{2}"
+    },
+    {
+      "key": "box.empty",
+      "ru": "Пустой ящик",
+      "en": "Empty crate"
+    },
+    {
+      "key": "box.available",
+      "ru": "Можно положить любой товар.",
+      "en": "Accepts any item."
+    },
+    {
+      "key": "box.same",
+      "ru": "Можно добавить такой же товар.",
+      "en": "Accepts the same type of item."
+    },
+    {
+      "key": "box.cycle",
+      "ru": "В стопке {0} · Всего стопок {1}\n[{2}] Сменить стопку",
+      "en": "{0} in stack · {1} stacks\n[{2}] Next stack"
+    },
+    {
+      "key": "box.pick",
+      "ru": "[{0}] Взять ящик",
+      "en": "[{0}] Carry crate"
+    },
+    {
+      "key": "box.take",
+      "ru": "[{0}] Взять ящик  ·  [{1}] Взять 1 в рюкзак",
+      "en": "[{0}] Carry crate  ·  [{1}] Take one"
+    },
+    {
+      "key": "box.arrows",
+      "ru": "[{0}] Взять ящик  ·  [{1}] Взять связку стрел",
+      "en": "[{0}] Carry crate  ·  [{1}] Take arrows"
+    },
+    {
+      "key": "error.crateFull",
+      "ru": "Этот ящик заполнен.",
+      "en": "This crate is full."
+    },
+    {
+      "key": "error.crateType",
+      "ru": "В этом ящике другой товар.",
+      "en": "This crate holds another item type."
+    },
+    {
+      "key": "error.noBox",
+      "ru": "На стеллаже нет подходящего ящика или места под новый.",
+      "en": "No suitable crate or space for another crate on this rack."
     }
   ]
 }

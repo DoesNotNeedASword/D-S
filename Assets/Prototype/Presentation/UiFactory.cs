@@ -52,7 +52,7 @@ namespace DungeonsNShops
             RectTransform rect = Rect(parent, name);
             UnityEngine.UI.Image image = rect.gameObject.AddComponent<UnityEngine.UI.Image>();
             image.color = color;
-            if (name is "Screen" or "Vitals" or "Hotbar" or "Button" or "Input" || name.StartsWith("Inventory cell"))
+            if (name is "Screen" or "Vitals" or "Box contents" or "Hotbar" or "Button" or "Input" || name.StartsWith("Inventory cell"))
             {
                 image.sprite = Frame();
                 image.type = UnityEngine.UI.Image.Type.Sliced;

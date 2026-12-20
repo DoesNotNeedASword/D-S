@@ -74,8 +74,14 @@ namespace DungeonsNShops
             }
 
             hands = HudText(hud, "", new Vector2(-400, 86), new Vector2(400, 115), 18, new Vector2(0.5f, 0));
+            hands.resizeTextForBestFit = true;
+            hands.resizeTextMinSize = 12;
+            hands.resizeTextMaxSize = 18;
             help = HudText(hud, "", new Vector2(-480, 0), new Vector2(480, 24), 15, new Vector2(0.5f, 0));
-            prompt = HudText(hud, "", new Vector2(-470, -130), new Vector2(470, -77), 22, new Vector2(0.5f, 0.5f));
+            var backdrop = HudBox("Interaction", new Vector2(.5f,.5f), new Vector2(0,-118), new Vector2(0,-118));
+            backdrop.GetComponent<UnityEngine.UI.Image>().color = new Color(.085f, .06f, .04f, .79f);
+            prompt = ui.Text(backdrop, "", 19, TextAnchor.MiddleCenter);
+            UiFactory.Stretch(prompt.rectTransform, new Vector2(12, 5), new Vector2(-12, -5));
             conditions = HudText(hud, "", new Vector2(24, -336), new Vector2(312, -186), 17, new Vector2(0,1));
             conditions.alignment = TextAnchor.UpperLeft;
             conditions.color = new Color(1, .74f, .49f);
@@ -84,6 +90,7 @@ namespace DungeonsNShops
             liftTrack = HudBox("Lift progress", new Vector2(.5f, .5f), new Vector2(-116,-55), new Vector2(116,-40));
             liftFill = ui.Box(liftTrack, "Hold", new Color(.92f, .69f, .29f));
             liftTrack.gameObject.SetActive(false);
+            BuildHandHud();
             overlay = ui.Box(canvas.transform, "Overlay", UiFactory.Background);
             UiFactory.Stretch(overlay, Vector2.zero, Vector2.zero);
             panel = ui.Box(canvas.transform, "Screen", UiFactory.Panel);
@@ -149,7 +156,7 @@ namespace DungeonsNShops
             UiFactory.Clear(panel);
             bool craft = next == ScreenMode.Craft;
             bool price = next == ScreenMode.Site && site == Site.Shelf;
-            float height = price ? 194 : next == ScreenMode.Settings ? 360 : 321;
+            float height = price ? 194 : next == ScreenMode.Settings ? 389 : 321;
             float width = price ? 264 : 400;
             Vector2 anchor = new(0.5f, craft ? 0 : 0.5f);
             UiFactory.Anchor(panel, anchor, anchor, craft ? new Vector2(-400, 14) : new Vector2(-width, -height),
@@ -171,9 +178,10 @@ namespace DungeonsNShops
             int main = player.Main;
             hands.text = player.carriedCrate?.id > 0
                 ? T(player.HoldingCrate ? "hud.crateActive" : "hud.crateStored",
-                    bindings.Display(Bind.Crate), ItemName(player.carriedCrate.item), player.carriedCrate.count)
+                    bindings.Display(Bind.Crate), player.carriedCrate.count == 0 ? T("box.empty") : ItemName(player.carriedCrate.item), player.carriedCrate.count)
                 : T("hud.main", ItemName(main),
                     main >= 0 && Catalog.Get(main).TwoHanded ? T("hud.both") : ItemName(player.Offhand));
+            DrawHands(world, player, focus, bindings);
             if (player.fireWard > 0) hands.text += " · " + T("effect.fireResist", Mathf.CeilToInt(player.fireWard));
             help.text = inRaid ? T("hud.controls", bindings.Display(Bind.Use), bindings.Display(Bind.Inventory), bindings.Display(Bind.Crouch))
                 : T("hud.shopControls", bindings.Display(Bind.Interact), bindings.Display(Bind.Use),
@@ -216,6 +224,8 @@ namespace DungeonsNShops
                     else
                     {
                         target = ShopPrompt(world, player, focus, bindings);
+                        string deposit = DepositHint(player, focus, bindings);
+                        if (deposit.Length != 0) target += (target.Length == 0 ? "" : "\n") + deposit;
                         if (liftKind != Site.None)
                         {
                             string hint = T("layout.hold", bindings.Display(Bind.Furniture));
@@ -230,13 +240,21 @@ namespace DungeonsNShops
             if (mode == ScreenMode.Play)
             {
                 var stock = focus.Site == Site.Shelf && focus.Index == 1 ? world.shelf.stock.Find(s => s.Key == focus.Id) : null;
-                if (stock != null) ShowItemInfo(stock.item, stock.formula, stock.count, default,
+                if (stock != null) ShowItemInfo(stock.item, stock.formula, stock.count, stock.coating,
                     new Vector2(Screen.width * 0.52f, Screen.height * 0.54f), GameWorld.ShelfPrice(world, stock));
                 else if (focus.Kind == ShopTargetKind.Brew && world.benchBottles.Find(b => b.id == focus.Id) is { } drop)
                     ShowItemInfo((int)Item.Brew, drop.formula, 1, default, new Vector2(Screen.width * .52f, Screen.height * .54f));
                 else tooltip.gameObject.SetActive(false);
             }
-            prompt.text = target;
+            if (prompt.text != target)
+            {
+                prompt.text = target;
+                var backdrop = (RectTransform)prompt.transform.parent;
+                float width = Mathf.Min(960, prompt.preferredWidth + 2);
+                backdrop.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, width + 24);
+                backdrop.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, prompt.preferredHeight + 12);
+                backdrop.gameObject.SetActive(target.Length > 0);
+            }
             raidHint.text = conditions.text = focusEnemy.text = "";
             if (inRaid && mode == ScreenMode.Play)
             {
@@ -283,7 +301,8 @@ namespace DungeonsNShops
             {
                 Crate crate = world.warehouse.Find(box => box.id == focus.Id) ?? world.dropped.Find(box => box.id == focus.Id);
                 if (crate == null) return "";
-                string hint = T("hud.crateFocus", ItemName(crate.item), crate.count, interact, bindings.Display(Bind.Use));
+                if (crate.count == 0) return T("box.pick", interact);
+                string hint = T(crate.item == (int)Item.Arrow ? "box.arrows" : "box.take", interact, bindings.Display(Bind.Use));
                 return crate.quality > 0 ? hint + " " + T("warehouse.grade", crate.quality) : hint;
             }
 

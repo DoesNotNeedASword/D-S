@@ -28,7 +28,8 @@ namespace DungeonsNShops
             public Bind? held;
             public int slot = -1;
             public MoveInput aim = new();
-            public bool Attack => false;
+            public bool Attack { get; set; }
+            public bool AttackReleased { get; set; }
             public int Slot
             {
                 get
@@ -404,6 +405,35 @@ namespace DungeonsNShops
                         b.GetComponentInChildren<UnityEngine.UI.Text>().text == auto).onClick.Invoke();
                     Check(line.marketPrice, "automatic price restored");
                     PlayerState player = runtime.LocalPlayer;
+                    var box = new Crate { id = runtime.State.nextId++, rackSlot = 22, count = 1, item = (int)Item.Brew,
+                        formula = new PotionEffects { health = 15 } };
+                    runtime.State.warehouse.Add(box);
+                    player.inventory.Add(new InventoryStack { cell = InventoryLayout.HotbarStart + 3, count = 2, item = (int)Item.Brew,
+                        formula = new PotionEffects { health = -12, armor = 15 } });
+                    simulatedInput.aim = Aim(player, ShopTargets.CratePosition(box.rackSlot), new Vector3(-7, 0, 6.25f));
+                    simulatedInput.slot = 3;
+                    stage++;
+                }
+                else if (stage == 113 && runtime.LocalPlayer.selected == 3)
+                {
+                    Check(runtime.LocalPlayer.Held?.count == 2, "select bottle without drinking");
+                    simulatedInput.next = Bind.Crate;
+                    stage++;
+                }
+                else if (stage == 114 && simulatedInput.next == null)
+                {
+                    var box = runtime.State.warehouse.Single(b => b.rackSlot == 22);
+                    Check(box.Mixed && runtime.LocalPlayer.Held?.count == 1, "targeted deposit via input");
+                    simulatedInput.next = Bind.Batch;
+                    holdUntil = EditorApplication.timeSinceStartup + .5;
+                    stage++;
+                }
+                else if (stage == 115 && EditorApplication.timeSinceStartup > holdUntil)
+                {
+                    Check(runtime.State.warehouse.Single(b => b.rackSlot == 22).formula.health == -12, "cycle formula via input");
+                    if (Application.isBatchMode) Capture("MixedCrate");
+                    PlayerState player = runtime.LocalPlayer;
+                    simulatedInput.slot = 0;
                     // Real pickup input with two different formulas on the same bench.
                     runtime.State.benchBottles.Add(new BenchDrop { id = runtime.State.nextId++, formula = new PotionEffects { fireResist = 30 } });
                     runtime.State.benchBottles.Add(new BenchDrop { id = runtime.State.nextId++, formula = new PotionEffects { armor = 12 } });
@@ -462,7 +492,38 @@ namespace DungeonsNShops
                     var settled = runtime.State.dropped.Single();
                     Check(settled.position.y < 1.25f && settled.velocity.sqrMagnitude < 0.01f, "rigidbody crate settles");
                     if (Application.isBatchMode) Capture("PrototypeRaid");
-                    Debug.Log("PROTOTYPE PLAY PASSED: circular grinding, stirring, inventory, chest transfer, hold to move, colored placement, carpenter, price tag, bench pickup, checkout, crouch and shield");
+                    var player = runtime.LocalPlayer;
+                    player.inventory.Clear();
+                    player.inventory.Add(new InventoryStack { cell = InventoryLayout.HotbarStart, item = (int)Item.Bow, count = 1 });
+                    InventoryLayout.Add(player, (int)Item.Arrow, 12);
+                    player.position = Map.RaidSpawn + Vector3.forward * 3;
+                    player.sp = 100;
+                    simulatedInput.aim = new MoveInput { yaw = -35, pitch = 3 };
+                    holdUntil = EditorApplication.timeSinceStartup + .4;
+                    stage++;
+                }
+                else if (stage == 17 && EditorApplication.timeSinceStartup > holdUntil)
+                {
+                    simulatedInput.Attack = true;
+                    stage++;
+                }
+                else if (stage == 18 && runtime.LocalPlayer.drawing)
+                {
+                    simulatedInput.Attack = false;
+                    stage++;
+                }
+                else if (stage == 19 && runtime.LocalPlayer.draw > .76f)
+                {
+                    Check(runtime.LocalPlayer.Count((int)Item.Arrow) == 12, "no cost while holding");
+                    if (Application.isBatchMode) Capture("BowDraw");
+                    simulatedInput.AttackReleased = true;
+                    stage++;
+                }
+                else if (stage == 20 && !runtime.LocalPlayer.drawing)
+                {
+                    simulatedInput.AttackReleased = false;
+                    Check(runtime.LocalPlayer.Count((int)Item.Arrow) == 11, "release consumes arrow via input");
+                    Debug.Log("PROTOTYPE PLAY PASSED: mixed crate, bow draw and release, circular grinding, stirring, inventory, chest transfer, hold to move, colored placement, carpenter, price tag, bench pickup, checkout, crouch and shield");
                     EndPlayCheck(true);
                 }
             }
@@ -584,6 +645,7 @@ namespace DungeonsNShops
             CustomerChecks.Run();
             RaidChecks.Run();
             CombatChecks.Run();
+            HandChecks.Run();
             FurnitureChecks.Run();
             CheckStore();
             AlchemyOverflow();
@@ -889,7 +951,9 @@ namespace DungeonsNShops
             a.hp = 49;
             a.ep = 22;
             Do(a, ActionKind.Select, 3);
-            Check(a.hp == 52 && a.ep == 32 && a.Quick(3) == null, "one key drinks all independent effects");
+            Check(a.hp == 49 && a.ep == 22 && a.Held == drink, "select holds brew without using it");
+            Do(a, ActionKind.Use);
+            Check(a.hp == 52 && a.ep == 32 && a.Quick(3) == null, "explicit use drinks all independent effects");
 
         }
 
@@ -1041,6 +1105,19 @@ namespace DungeonsNShops
             guest.Command(ActionKind.TransferChest, chest.id, GameWorld.StorageCode(chest.revision, brew, 40));
             Until(guest, () => guest.State.Piece(Site.Chest).contents.Count == 1 && chest.contents[0].formula.fireResist == 17,
                 "guest deposits an individual potion");
+            var mixed = new Crate { id = host.State.nextId++, item = (int)Item.Brew, count = 1,
+                rackSlot = 22, formula = new PotionEffects { health = 15 } };
+            host.State.warehouse.Add(mixed);
+            visitor.inventory.Add(new InventoryStack { item = (int)Item.Brew, cell = InventoryLayout.HotbarStart + 3,
+                count = 1, formula = new PotionEffects { health = -12 } });
+            guest.Command(ActionKind.Select, 3);
+            guest.Move(Aim(visitor, ShopTargets.CratePosition(mixed.rackSlot), new Vector3(-7, 0, 6.25f)));
+            guest.Command(ActionKind.DepositItem, mixed.id, (int)ShopTargetKind.Crate);
+            Until(guest, () => guest.State.warehouse.Any(c => c.id == mixed.id && c.Mixed && c.count == 2)
+                && guest.LocalPlayer.Held == null, "guest deposits only the selected item");
+            guest.Command(ActionKind.NextBatch, mixed.id);
+            Until(guest, () => guest.State.warehouse.Any(c => c.id == mixed.id && c.formula.health == -12 &&
+                c.other.Single().formula.health == 15), "guest sees both formulas after cycling");
             Crate crate = host.State.warehouse[0];
             guest.Move(Aim(visitor, ShopTargets.CratePosition(crate.rackSlot), new Vector3(-7, 0, 1.15f)));
             guest.Command(ActionKind.CarryCrate, crate.id);
@@ -1065,10 +1142,23 @@ namespace DungeonsNShops
                 guest.State.raid.seed == host.State.raid.seed && guest.State.raid.Plan.Walls().SequenceEqual(host.State.raid.Plan.Walls()),
                 "same procedural layout and changed raid snapshot");
 
+            Check(InventoryLayout.Add(visitor, (int)Item.Bow, 1) && InventoryLayout.Add(visitor, (int)Item.Arrow, 2), "guest ammunition");
+            guest.Command(ActionKind.MoveInventory, visitor.inventory.Single(s => s.item == (int)Item.Bow).cell, InventoryLayout.HotbarStart);
+            guest.Command(ActionKind.Select, 0);
+            guest.Move(new MoveInput { pitch = 4 });
+            guest.Command(ActionKind.Strike);
+            Until(guest, () => guest.LocalPlayer.draw >= .55f && guest.LocalPlayer.Count((int)Item.Arrow) == 2, "guest drawing");
+            guest.Command(ActionKind.ReleaseBow);
+            Until(guest, () => !guest.LocalPlayer.drawing && guest.LocalPlayer.Count((int)Item.Arrow) == 1 &&
+                guest.State.raid.projectiles.Any(s => s.kind == Missile.Arrow && s.power > Archery.MinPower), "guest arrow replicated");
+            Until(guest, () => guest.LocalPlayer.reload <= 0 && guest.State.raid.projectiles.Count == 0, "guest arrow landed");
             visitor.combat.Apply(Status.Bleeding, 100);
             visitor.inventory.Add(new InventoryStack { item = (int)Item.GasBomb, count = 1, cell = InventoryLayout.HotbarStart + 3 });
             guest.Move(new MoveInput { pitch = 25 });
             guest.Command(ActionKind.Select, 3);
+            Until(guest, () => guest.LocalPlayer.Main == (int)Item.GasBomb, "guest holds grenade");
+            Check(guest.State.raid.projectiles.Count == 0, "guest selection does not throw");
+            guest.Command(ActionKind.Use);
             Until(guest, () => guest.State.raid.hazards.Any(h => h.payload == Item.GasBomb)
                 && guest.LocalPlayer.combat.Left(Status.Bleeding) > 0 && guest.LocalPlayer.Quick(3) == null,
                 "guest grenade, status and consumption replicated");

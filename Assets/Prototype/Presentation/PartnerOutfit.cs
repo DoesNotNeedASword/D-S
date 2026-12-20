@@ -12,11 +12,15 @@ namespace DungeonsNShops
         private readonly Transform right, left, footR, footL, shield, helmet, crate;
         private readonly Dictionary<int, Transform> weapons = new();
         private Transform held;
+        private readonly MedievalModels art;
+        private readonly Transform arrow;
+        private readonly CharacterMotion.Bowstring stringView;
         private int clothes = -1;
         private float guard, crouch;
 
         public PartnerOutfit(CharacterMotion motion, MedievalModels models)
         {
+            art = models;
             wardrobe = motion.Wardrobe;
             model = motion.transform;
             Dictionary<string, Transform> bones = new();
@@ -45,6 +49,9 @@ namespace DungeonsNShops
                 weapons[item] = Mount((Item)item, item == (int)Item.Greatblade ? 1.19f : .85f);
                 weapons[item].gameObject.SetActive(false);
             }
+            stringView = new CharacterMotion.Bowstring(weapons[(int)Item.Bow]);
+            arrow = models.Prop(model, "Arrow");
+            arrow.localScale = Vector3.one * .86f;
             helmet = Mount(Item.Helm, .56f);
             shield = Mount(Item.Shield, .61f);
             crate = Mount(null, 1);
@@ -69,7 +76,15 @@ namespace DungeonsNShops
             bool carrying = player.HoldingCrate;
             int weapon = carrying ? -1 : player.Weapon?.item ?? -1;
             bool heavy = weapon >= 0 && Catalog.Get(weapon).TwoHanded;
-            weapons.TryGetValue(weapon, out var blade);
+            bool goods = player.selected >= 2 && player.Main >= 0;
+            int visual = goods ? player.Main : weapon;
+            if (!weapons.TryGetValue(visual, out var blade) && goods)
+            {
+                blade = weapons[visual] = new GameObject("Selected goods").transform;
+                blade.SetParent(model, false);
+                art.HeldGoods(blade, (Item)visual);
+            }
+            arrow.gameObject.SetActive(weapon == (int)Item.Bow && player.reload < .22f && player.Count((int)Item.Arrow) > 0);
             if (held != blade)
             {
                 if (held) held.gameObject.SetActive(false);
@@ -104,14 +119,21 @@ namespace DungeonsNShops
                 Bend(left, grip - side * .24f, -side - up);
                 return;
             }
-            if (weapon == (int)Item.Bow)
+            if (goods)
+            {
+                Bend(right, grip + side * .18f + up * .04f, side - up);
+                blade.SetPositionAndRotation(right.position, model.rotation);
+            }
+            else if (weapon == (int)Item.Bow)
             {
                 Bend(left, grip - side * .16f + forward * .14f + up * .24f, -side - up);
-                Bend(right, grip + side * .09f + up * .23f - forward * (.14f + strike * .17f), side);
+                Bend(right, grip + side * .09f + up * .23f - forward * (.02f + player.draw * .31f), side);
                 blade.SetPositionAndRotation(left.position, model.rotation * Quaternion.Euler(0, -88, 90));
+                arrow.SetPositionAndRotation(left.position + up * .04f + forward * (.12f - .24f * player.draw), model.rotation * Quaternion.Euler(90, 0, 0));
+                stringView.Follow(arrow);
                 return;
             }
-            if (blade)
+            else if (blade)
             {
                 blade.rotation = model.rotation * Quaternion.Euler(0, 5 - 45 * strike, 69 - 81 * strike);
                 var hold = grip + side * ((heavy ? .04f : .31f) - .21f * strike) + up * (.10f + .22f * strike);

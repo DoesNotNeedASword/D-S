@@ -27,9 +27,9 @@ namespace DungeonsNShops
             }
         }
 
-        private void AddCrate(int item, int count, int unitCost, int quality = 0, PotionEffects formula = default)
+        private void AddCrate(int item, int count, int unitCost, int quality = 0, PotionEffects formula = default, PotionEffects coating = default)
         {
-            PutOnRack(new Crate { id = State.nextId++, item = item, count = count, unitCost = unitCost, quality = quality, formula = formula });
+            PutOnRack(new Crate { id = State.nextId++, item = item, count = count, unitCost = unitCost, quality = quality, formula = formula, coating = coating });
         }
 
         private void PutOnRack(Crate crate, int preferredRack = -1)
@@ -77,11 +77,20 @@ namespace DungeonsNShops
             if (player.zone != Zone.Shop) return "error.reach";
             ShopTarget target = default;
             if (action.kind is ActionKind.CarryCrate or ActionKind.TakeCrate or ActionKind.PlaceCrate or
-                ActionKind.DiscardCrate or ActionKind.Stock or ActionKind.Open or ActionKind.Close or ActionKind.Sell)
+                ActionKind.NextBatch or ActionKind.DepositItem or ActionKind.DiscardCrate or ActionKind.Stock or ActionKind.Open or ActionKind.Close or ActionKind.Sell)
                 target = ShopTargets.Find(State, player.position, control.input.yaw, control.input.pitch, player.HoldingCrate, player.EyeHeight);
 
             switch (action.kind)
             {
+                case ActionKind.DepositItem:
+                    return Deposit(player, target, action);
+                case ActionKind.NextBatch:
+                    var box = player.HoldingCrate ? player.carriedCrate :
+                        target.Kind == ShopTargetKind.Crate && target.Site == Site.Warehouse
+                            ? State.warehouse.Find(c => c.id == target.Id) : null;
+                    if (box == null || box.id != action.value) return "error.reach";
+                    box.Cycle();
+                    break;
                 case ActionKind.DropCrate:
                     if (!player.HoldingCrate) return "error.stock";
                     Crate thrown = player.carriedCrate;
@@ -117,8 +126,10 @@ namespace DungeonsNShops
                     if (!own && (target.Kind != ShopTargetKind.Crate || target.Id != action.value)) return "error.reach";
                     Crate source = own ? player.carriedCrate : State.warehouse.Find(c => c.id == action.value) ?? State.dropped.Find(c => c.id == action.value);
                     if (source == null || source.count <= 0) return "error.stock";
-                    if (!InventoryLayout.Add(player, source.item, 1, formula: source.formula)) return "error.capacity";
-                    source.count--;
+                    int take = source.item == (int)Item.Arrow ? source.FrontCount : 1;
+                    if (!InventoryLayout.Add(player, source.item, take, formula: source.formula, coating: source.coating))
+                        return "error.capacity";
+                    source.RemoveFront(take);
                     break;
                 case ActionKind.PlaceCrate:
                     if (!player.HoldingCrate || player.carriedCrate.id != action.value ||
@@ -130,31 +141,12 @@ namespace DungeonsNShops
                 case ActionKind.Stock:
                     if (!player.HoldingCrate || player.carriedCrate.id != action.value ||
                         target.Kind != ShopTargetKind.Site || target.Site != Site.Shelf) return "error.reach";
-                    Crate crate = player.carriedCrate;
-                    if (crate.count <= 0) return "error.stock";
-                    int size = Catalog.Get(crate.item).ShelfSize;
-                    int room = (ShopShelf.Capacity - State.shelf.UsedAt(target.Display)) / size;
-                    int count = Mathf.Min(room, action.extra == 1 ? 1 : crate.count);
-                    if (count <= 0) return "error.capacity";
-                    ShelfStock line = State.shelf.stock.Find(s => s.display == target.Display && s.item == crate.item && s.formula.Equals(crate.formula));
-                    if (line == null)
-                    {
-                        line = new ShelfStock
-                        {
-                            display = target.Display, item = crate.item, formula = crate.formula,
-                            batch = target.Display > 0 || crate.item == (int)Item.Brew ? State.nextId++ : 0,
-                            manualPrice = State.market[crate.item]
-                        };
-                        State.shelf.stock.Add(line);
-                    }
-                    line.count += count;
-                    crate.count -= count;
-                    break;
+                    return Unpack(player.carriedCrate, target.Display, action.extra == 1);
                 case ActionKind.Retrieve:
                     ShelfStock returned = State.shelf.stock.Find(s => s.Key == action.value);
                     if (returned == null || returned.count == 0) return "error.stock";
                     if (!NearDisplay(player, returned.display)) return "error.reach";
-                    AddCrate(returned.item, returned.count, 0, formula: returned.formula);
+                    AddCrate(returned.item, returned.count, 0, formula: returned.formula, coating: returned.coating);
                     returned.count = 0;
                     break;
                 case ActionKind.Price:
@@ -190,8 +182,7 @@ namespace DungeonsNShops
                     if (!At(player, Site.Warehouse)) return "error.reach";
                     InventoryStack stock = InventoryLayout.At(player, action.value);
                     if (stock == null || stock.cell >= InventoryLayout.BackpackSize) return "error.stock";
-                    if (!stock.coating.Empty) return "error.packCoating";
-                    AddCrate(stock.item, stock.count, 0, formula: stock.formula);
+                    AddCrate(stock.item, stock.count, 0, formula: stock.formula, coating: stock.coating);
                     InventoryLayout.Consume(player, stock, stock.count);
                     break;
                 case ActionKind.ExpandBelt:
@@ -300,6 +291,7 @@ namespace DungeonsNShops
                 var source = State.shelf.stock.Find(s => s.Key == line.Key);
                 if (source == null) continue;
                 line.formula = source.formula;
+                line.coating = source.coating;
                 source.count = Mathf.Max(0, source.count - line.count);
             }
         }
@@ -312,7 +304,7 @@ namespace DungeonsNShops
                 int fits = original == null ? 0 :
                     Mathf.Min(line.count, (ShopShelf.Capacity - State.shelf.UsedAt(original.display)) / Catalog.Get(line.item).ShelfSize);
                 if (fits > 0) original.count += fits;
-                if (fits < line.count) AddCrate(line.item, line.count - fits, 0, formula: line.formula);
+                if (fits < line.count) AddCrate(line.item, line.count - fits, 0, formula: line.formula, coating: line.coating);
             }
             buyer.cart.Clear();
             buyer.price = 0;
@@ -397,7 +389,7 @@ namespace DungeonsNShops
                         buyer.cart.Add(new PurchaseLine
                         {
                             item = stock.item, count = 1, batch = stock.batch,
-                            formula = stock.formula, unitPrice = decision.price
+                            formula = stock.formula, coating = stock.coating, unitPrice = decision.price
                         });
                         buyer.price += decision.price;
                         RecordChoice(buyer, decision);

@@ -102,7 +102,7 @@ namespace DungeonsNShops
             }
 
             sendIn -= delta;
-            if (sendIn <= 0 || motion.jump || input.Attack)
+            if (sendIn <= 0 || motion.jump || input.Attack || input.AttackReleased)
             {
                 sendIn = 0.04f;
                 session.Move(motion);
@@ -139,21 +139,33 @@ namespace DungeonsNShops
                     if (player.zone == Zone.Raid) session.Move(motion);
                     Command(ActionKind.Select, slot);
                 }
-                if (player.HoldingCrate && input.Pressed(Bind.Crate))
+                if (player.zone == Zone.Shop && input.Pressed(Bind.Crate))
                 {
                     session.Move(motion);
-                    Command(ActionKind.DropCrate);
+                    if (player.HoldingCrate) Command(ActionKind.DropCrate);
+                    else if (player.Held != null && target.Site is Site.Warehouse or Site.Shelf)
+                        Command(ActionKind.DepositItem, GameWorld.DepositTarget(world, target), (int)target.Kind);
                 }
-                if (input.Attack && player.zone == Zone.Raid) Command(ActionKind.Strike);
-                if (input.Pressed(Bind.Use))
+                else if (player.zone == Zone.Shop && input.Pressed(Bind.Batch) &&
+                    (player.HoldingCrate || target.Kind == ShopTargetKind.Crate && target.Site == Site.Warehouse))
                 {
+                    session.Move(motion);
+                    Command(ActionKind.NextBatch, player.HoldingCrate ? player.carriedCrate.id : target.Id);
+                }
+                else if (input.Pressed(Bind.Use))
+                {
+                    session.Move(motion);
                     if (player.zone == Zone.Shop && (player.HoldingCrate || target.Kind == ShopTargetKind.Crate))
-                    {
-                        session.Move(motion);
                         Command(ActionKind.TakeCrate, player.HoldingCrate ? player.carriedCrate.id : target.Id);
-                    }
                     else Command(ActionKind.Use);
                 }
+                else if (input.Attack && !player.HoldingCrate)
+                {
+                    if (Catalog.CanUse(player.Main)) Command(ActionKind.Use);
+                    else if (player.zone == Zone.Raid) Command(ActionKind.Strike);
+                }
+                if (input.AttackReleased && player.zone == Zone.Raid && (player.drawing || player.Main == (int)Item.Bow))
+                    Command(ActionKind.ReleaseBow);
                 if (!player.HoldingCrate && input.Pressed(Bind.Inventory)) Show(ScreenMode.Inventory);
                 else
                 {
@@ -360,6 +372,8 @@ namespace DungeonsNShops
 
         private void Show(ScreenMode next, Site site = Site.None)
         {
+            if (screen == ScreenMode.Play && next != ScreenMode.Play && session?.LocalPlayer?.zone == Zone.Raid)
+                Command(ActionKind.CancelDraw);
             screen = next;
             stockingCrate = 0;
             drawIn = 0;
@@ -467,6 +481,11 @@ namespace DungeonsNShops
         }
 
         private void Command(ActionKind kind, int value = 0, int extra = 0) => session?.Command(kind, value, extra);
+
+        private void OnApplicationFocus(bool focus)
+        {
+            if (!focus && session?.LocalPlayer?.zone == Zone.Raid) Command(ActionKind.CancelDraw);
+        }
 
         private void EndSession()
         {

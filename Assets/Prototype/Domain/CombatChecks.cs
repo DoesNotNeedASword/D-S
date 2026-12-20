@@ -64,8 +64,16 @@ namespace DungeonsNShops
                 Check(InventoryLayout.Add(player, (int)Item.Bow, 1), "pick up bow");
                 Check(InventoryLayout.Move(player, player.inventory.Single(s => s.item == (int)Item.Bow).cell,
                     InventoryLayout.HotbarStart) == null && !player.HasShield && InventoryLayout.TwoHands(player), "equip bow");
-                world.ReceiveMove(player.id, new MoveInput { pitch = 6 });
                 Act(ActionKind.Strike);
+                Check(!player.drawing && player.notice == "error.arrows", "empty quiver");
+                Check(InventoryLayout.Add(player, (int)Item.Arrow, 4), "ammo");
+                Act(ActionKind.Strike);
+                Step(40);
+                Check(player.draw == 1 && player.Count((int)Item.Arrow) == 4 && raid.projectiles.Count == 0, "hold without firing");
+                world.ReceiveMove(player.id, new MoveInput { pitch = 6 });
+                Act(ActionKind.ReleaseBow);
+                Act(ActionKind.ReleaseBow);
+                Check(!player.drawing && player.Count((int)Item.Arrow) == 3, "debit exactly one arrow");
                 Step(2);
                 Check(raid.projectiles.Single().kind == Missile.Arrow && target.hp == 1000, "arrow travels");
                 var saved = WorldSave.Decode(JsonUtility.ToJson(state));
@@ -85,6 +93,8 @@ namespace DungeonsNShops
                     player.inventory.Add(new InventoryStack { item = (int)bomb, cell = InventoryLayout.HotbarStart + 3, count = 1 });
                     world.ReceiveMove(player.id, new MoveInput { pitch = 7 });
                     Act(ActionKind.Select, 3);
+                    Check(player.Main == (int)bomb && raid.projectiles.Count == 0, "hold " + bomb);
+                    Act(ActionKind.Use);
                     Check(raid.projectiles.Single().payload == bomb && player.Quick(3) == null, "throw " + bomb);
                     Step(22);
                     Check(raid.hazards.Count == 1 && target.hp < hp, "burst " + bomb);
@@ -110,14 +120,39 @@ namespace DungeonsNShops
                     Check(raid.hazards.Count == 0, "expires " + bomb);
                 }
 
+                Check(!player.combat.Disabled, "no ice pulse at expiry");
                 target.combat.effects.Clear();
                 target.position = new Vector3(0, 0, 15);
                 player.position = new Vector3(0, 0, 10);
                 world.ReceiveMove(player.id, new MoveInput());
                 float untouched = target.hp;
+                Act(ActionKind.Select, 0);
                 Act(ActionKind.Strike);
+                Step(38);
+                Act(ActionKind.ReleaseBow);
+                Check(raid.projectiles.Count == 1, $"wall shot fired with slot {player.selected}, item {player.Main}, ammo {player.Count((int)Item.Arrow)}, {player.notice}");
                 Step(30);
                 Check(raid.projectiles.Count == 0 && target.hp == untouched, "wall blocks shot");
+                player.position = Map.RaidSpawn;
+                player.sp = 100;
+                Act(ActionKind.Strike);
+                Step(12);
+                Act(ActionKind.Select, 2);
+                Act(ActionKind.ReleaseBow);
+                Check(!player.drawing && player.Count((int)Item.Arrow) == 2 && raid.projectiles.Count == 0, "cancel on slot change");
+                Act(ActionKind.Select, 0);
+                Act(ActionKind.Strike);
+                Act(ActionKind.ReleaseBow);
+                var weak = raid.projectiles.Single();
+                Step(23);
+                Check(weak.power == 7 && weak.position.y < .2f && raid.projectiles.Count == 0, "weak arrow falls");
+                Act(ActionKind.Strike);
+                Step(18);
+                Act(ActionKind.ReleaseBow);
+                var half = raid.projectiles.Single();
+                Step(9);
+                Check(half.power == 14 && half.position.z > weak.position.z && half.position.y > .5f, "draw increases real range and power");
+                Step(30);
                 target.stun = 0;
                 foreach (var kind in new[] { RaidSpecies.Archer, RaidSpecies.Shaman })
                 {

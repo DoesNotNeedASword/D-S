@@ -10,7 +10,7 @@ namespace DungeonsNShops
     {
         public int id;
         public Missile kind;
-        public int enemyKind = -1;
+        public int enemyKind = -1, power;
         public Item payload;
         public Vector3 origin, position, velocity;
         public float left;
@@ -108,7 +108,8 @@ namespace DungeonsNShops
                 var zone = raid.hazards[i];
                 zone.left -= delta;
                 zone.pulse -= delta;
-                if (zone.left <= 0) raid.hazards.RemoveAt(i);
+                // Ignore sub-millisecond residue at exact expiry so a five-second field cannot pulse a fifth time.
+                if (zone.left <= .0001f) raid.hazards.RemoveAt(i);
                 else if (zone.pulse <= 0)
                 {
                     zone.pulse += 1;
@@ -119,8 +120,9 @@ namespace DungeonsNShops
             {
                 var shot = raid.projectiles[i];
                 bool grenade = shot.kind == Missile.Grenade;
-                if (grenade) shot.velocity.y -= 12 * delta;
-                Vector3 travel = shot.velocity * delta;
+                float gravity = grenade ? 12 : shot.kind == Missile.Arrow && shot.enemyKind < 0 ? Archery.Gravity : 0;
+                Vector3 travel = shot.velocity * delta + Vector3.down * (.5f * gravity * delta * delta);
+                shot.velocity.y -= gravity * delta;
                 int steps = Mathf.Max(1, Mathf.CeilToInt(travel.magnitude / .12f));
                 shot.left -= delta;
                 bool impact = false;
@@ -169,7 +171,8 @@ namespace DungeonsNShops
                 };
                 if (enemy.combat.Left(Status.Knockdown) > .3f) height = radius * 2;
                 if (!Touches(shot.position, enemy.position, height, radius)) continue;
-                if (shot.kind == Missile.Arrow) DamageEnemy(enemy, Hit.Weapon(Item.Bow), shot.coating);
+                if (shot.kind == Missile.Arrow)
+                    DamageEnemy(enemy, new Hit(DamageType.Pierce, shot.power, Hit.Weapon(Item.Bow).Chance), shot.coating);
                 return true;
             }
             return false;

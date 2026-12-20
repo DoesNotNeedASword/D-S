@@ -70,6 +70,23 @@ namespace DungeonsNShops
             PlaceModel(parent, "SalvageBin").localPosition = position;
         }
 
+        public Transform HeldGoods(Transform parent, Item item)
+        {
+            var grip = Group(parent, item + " in hand", Vector3.zero).transform;
+            ItemModel(grip, item);
+            float scale = item switch
+            {
+                Item.Arrow => .67f,
+                Item.Trap or Item.Coat or Item.Leggings => .36f,
+                Item.Helm or Item.Boots => .44f,
+                _ => .235f
+            };
+            grip.localScale = Vector3.one * scale;
+            grip.localPosition = Vector3.up * (item == Item.Arrow ? 0 : .098f);
+            if (item == Item.Arrow) grip.GetChild(0).localRotation = Quaternion.Euler(42, 0, -17);
+            return grip;
+        }
+
         // Local distance from the grip to the pivot of the exported mesh.
         internal static float Grip(Item item) => item switch
         {
@@ -87,6 +104,7 @@ namespace DungeonsNShops
                 case Item.Brew:
                     PlaceModel(parent, "CorkedFlask", item);
                     break;
+                case Item.Arrow:
                 case Item.Bow:
                 case Item.Blade:
                 case Item.Greatblade:
