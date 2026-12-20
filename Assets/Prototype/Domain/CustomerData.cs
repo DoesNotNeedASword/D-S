@@ -20,7 +20,7 @@ namespace DungeonsNShops
     public sealed partial class Customer
     {
         public BuyerClass Profession => (BuyerClass)archetype;
-        public int budget, waypoint, pickingKey = -1;
+        public int budget, display, pickingKey = -1;
         public Vector3 position;
         public float yaw;
         public List<CustomerNote> notes = new();

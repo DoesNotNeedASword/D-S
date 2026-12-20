@@ -258,6 +258,11 @@ namespace DungeonsNShops
                     Check(runtime.LocalPlayer.Quick(3) == null && InventoryLayout.At(runtime.LocalPlayer, 39)?.item == (int)Item.Trap,
                         "hover key assigns and drop back clears shortcut");
                     FindButton("panel.close").onClick.Invoke();
+                    holdUntil = EditorApplication.timeSinceStartup + 4.7;
+                    stage = 100;
+                }
+                else if (stage == 100 && EditorApplication.timeSinceStartup > holdUntil)
+                {
                     var chest = runtime.State.Piece(Site.Chest);
                     simulatedInput.aim = Aim(runtime.LocalPlayer, chest.Bounds.center, chest.position + Vector3.back * 2);
                     simulatedInput.next = Bind.Interact;
@@ -313,14 +318,45 @@ namespace DungeonsNShops
                     var chest = runtime.State.Piece(Site.Chest);
                     Check(chest.turns == 1 && chest.position == new Vector3(-2.5f, 0, -2) && chest.contents.Count == 1,
                         "place rotated loaded chest via input");
-                    stage = 12;
+                    var seller = Map.SitePosition(Site.Carpenter);
+                    simulatedInput.aim = Aim(runtime.LocalPlayer, seller + Vector3.up * 1.3f, seller + new Vector3(-1.1f, 0, -1.55f));
+                    simulatedInput.next = Bind.Interact;
+                    holdUntil = EditorApplication.timeSinceStartup + .6;
+                    stage++;
+                }
+                else if (stage == 107 && HasButton("panel.close") && EditorApplication.timeSinceStartup > holdUntil)
+                {
+                    var cabinet = new Localization().Text("site.Cabinet");
+                    var button = UnityEngine.Object.FindObjectsByType<UnityEngine.UI.Button>().First(b =>
+                        b.GetComponentInChildren<UnityEngine.UI.Text>().text.StartsWith(cabinet));
+                    if (Application.isBatchMode) Capture("Carpenter");
+                    int cash = runtime.State.money;
+                    button.onClick.Invoke();
+                    Check(runtime.LocalPlayer.movingFurniture == -(int)Site.Cabinet && cash == runtime.State.money, "try before paying");
+                    simulatedInput.aim = Aim(runtime.LocalPlayer, new Vector3(4, 0, -5), new Vector3(4, 0, -7.75f));
+                    simulatedInput.next = Bind.Interact;
+                    holdUntil = EditorApplication.timeSinceStartup + .6;
+                    stage++;
+                }
+                else if (stage == 108 && EditorApplication.timeSinceStartup > holdUntil)
+                {
+                    Check(runtime.State.Piece(Site.Cabinet)?.position == new Vector3(4, 0, -5) &&
+                        runtime.State.money == 120 - ShopLayout.Price(Site.Cabinet), "placed paid cabinet");
+                    var cabinet = runtime.State.Piece(Site.Cabinet);
+                    simulatedInput.aim = Aim(runtime.LocalPlayer, cabinet.Bounds.center, new Vector3(3.25f, 0, -7.75f));
+                    holdUntil = EditorApplication.timeSinceStartup + .4;
+                    stage++;
+                }
+                else if (stage == 109 && EditorApplication.timeSinceStartup > holdUntil)
+                {
+                    if (Application.isBatchMode) Capture("Cabinet");
                     PlayerState player = runtime.LocalPlayer;
                     // Real pickup input with two different formulas on the same bench.
                     runtime.State.benchBottles.Add(new BenchDrop { id = runtime.State.nextId++, formula = new PotionEffects { fireResist = 30 } });
                     runtime.State.benchBottles.Add(new BenchDrop { id = runtime.State.nextId++, formula = new PotionEffects { armor = 12 } });
                     simulatedInput.aim = Aim(player, BenchDrop.Position(0), Map.SitePosition(Site.Bench) + Vector3.back * 1.6f);
                     holdUntil = EditorApplication.timeSinceStartup + .7;
-                    stage++;
+                    stage = 13;
                 }
                 else if (stage == 13 && EditorApplication.timeSinceStartup > holdUntil)
                 {
@@ -373,7 +409,7 @@ namespace DungeonsNShops
                     var settled = runtime.State.dropped.Single();
                     Check(settled.position.y < 1.25f && settled.velocity.sqrMagnitude < 0.01f, "rigidbody crate settles");
                     if (Application.isBatchMode) Capture("PrototypeRaid");
-                    Debug.Log("PROTOTYPE PLAY PASSED: circular grinding, stirring, inventory, bench pickup, customer checkout, crouch and shield");
+                    Debug.Log("PROTOTYPE PLAY PASSED: circular grinding, stirring, inventory, chest transfer, colored placement, carpenter, bench pickup, checkout, crouch and shield");
                     EndPlayCheck(true);
                 }
             }
@@ -919,11 +955,25 @@ namespace DungeonsNShops
                 guest.State.raid.seed == host.State.raid.seed && guest.State.raid.Plan.Walls().SequenceEqual(host.State.raid.Plan.Walls()),
                 "same procedural layout and changed raid snapshot");
 
+            host.LocalPlayer.position = new Vector3(6, 0, 13.6f);
+            host.Move(new MoveInput { axes = Vector2.up });
+            Until(guest, () => guest.State.raid.wing == RaidWing.Wilds, "host commits party to wilds");
+            host.Move(new MoveInput());
+            visitor.position = new Vector3(-6, 0, 13.6f);
+            guest.Move(new MoveInput { axes = Vector2.up });
+            Until(guest, () => guest.LocalPlayer.position.z > 13, "guest approaches locked entrance");
+            for (int i = 0; i < 12; i++) host.Tick(.02f);
+            Check(visitor.position.z <= 13.75f, "second explorer cannot split into other route");
+            visitor.position = Map.BossGate + Vector3.back;
+            guest.Move(new MoveInput());
+            guest.Command(ActionKind.OpenBossGate);
+            Until(guest, () => guest.State.raid.bossUnlocked, "guest opens gate without clearing wing");
             guest.Dispose();
             Until(null, () => !visitor.online, "disconnect recognized");
             using GameSession reconnect = GameSession.Join("127.0.0.1", guestId, new TcpTransport());
             Until(reconnect, () => reconnect.LocalPlayer != null, "same guest reconnects");
-            Check(reconnect.LocalPlayer.zone == Zone.Raid && reconnect.State.raid.id == raidId, "reconnect preserves raid");
+            Check(reconnect.LocalPlayer.zone == Zone.Raid && reconnect.State.raid.id == raidId &&
+                reconnect.State.raid.wing == RaidWing.Wilds && reconnect.State.raid.bossUnlocked, "reconnect preserves raid");
             visitor.position = Map.SitePosition(Site.Exit);
             reconnect.Command(ActionKind.Exit);
             Until(reconnect, () => reconnect.LocalPlayer.zone == Zone.Shop, "operation sequence resumes on reconnect");

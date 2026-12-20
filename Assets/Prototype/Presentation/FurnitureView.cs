@@ -6,13 +6,19 @@ namespace DungeonsNShops
     internal sealed partial class Blockout
     {
         private readonly Dictionary<int, (Transform root, TextMesh title, Site kind)> placed = new();
+        public bool CanPlace { get; private set; }
         private Transform preview;
+        private readonly Dictionary<int, Transform> reservations = new();
         private Material previewPaint;
         private int previewId;
         private RouteProbe probe = new();
 
         private void RenderFurniture(WorldState world, PlayerState player, Vector2 aim)
         {
+            foreach (var service in ShopLayout.Services)
+                if (labels.TryGetValue(service, out var serviceLabel))
+                    serviceLabel.gameObject.SetActive(Map.Distance(player.position, Map.SitePosition(service)) > 2.3f);
+            foreach (var reservation in reservations.Values) reservation.gameObject.SetActive(false);
             foreach (var entry in placed)
                 if (entry.Key > world.furniture.Count) entry.Value.root.gameObject.SetActive(false);
             foreach (var f in world.furniture)
@@ -26,10 +32,13 @@ namespace DungeonsNShops
                     placed[f.id] = view = (root, title, f.kind);
                     displayedPhase = (DayPhase)(-1);
                 }
-                view.root.gameObject.SetActive(!world.Moving(f.id));
+                bool moving = world.Moving(f.id);
+                view.root.gameObject.SetActive(!moving);
+                if (moving) ShowReservation(f);
                 view.root.SetPositionAndRotation(f.position, f.Rotation);
                 if (view.title)
                 {
+                    view.title.gameObject.SetActive(Map.Distance(player.position, f.position) > 3.15f && player.movingFurniture == 0);
                     view.title.text = language.Text("site." + f.kind);
                     view.title.transform.rotation = Quaternion.Euler(0, aim.x, 0);
                 }
@@ -62,8 +71,25 @@ namespace DungeonsNShops
                 foreach (var body in preview.GetComponentsInChildren<Collider>()) body.enabled = false;
             }
             preview.SetPositionAndRotation(candidate.position, candidate.Rotation);
-            bool valid = ShopLayout.Valid(world, candidate, probe);
-            previewPaint.SetColor("_Tint", valid ? new Color(.11f, 1, .43f, .62f) : new Color(1, .09f, .04f, .68f));
+            CanPlace = ShopLayout.Valid(world, candidate, probe);
+            previewPaint.SetColor("_Tint", CanPlace ? new Color(.11f, 1, .43f, .62f) : new Color(1, .09f, .04f, .68f));
+        }
+
+        // A gold floor outline shows where the original returns on cancel or disconnect.
+        private void ShowReservation(Furnishing f)
+        {
+            if (!reservations.TryGetValue(f.id, out var marker))
+            {
+                marker = reservations[f.id] = Group("Reserved floor", shop);
+                foreach (var side in new[] { -.5f, .5f })
+                {
+                    models.Part(marker, "Edge", new Vector3(side, .03f, 0), new Vector3(.025f, .02f, 1), Gold);
+                    models.Part(marker, "Edge", new Vector3(0, .03f, side), new Vector3(1, .02f, .025f), Gold);
+                }
+            }
+            marker.localScale = new Vector3(f.Size.x, 1, f.Size.z);
+            marker.SetPositionAndRotation(f.position, f.Rotation);
+            marker.gameObject.SetActive(true);
         }
 
         private Transform BuildPiece(Furnishing f, bool ghost)

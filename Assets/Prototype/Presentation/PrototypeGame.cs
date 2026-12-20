@@ -206,7 +206,7 @@ namespace DungeonsNShops
             drawIn -= delta;
             if (drawIn > 0) return;
             drawIn = 0.08f;
-            ui.DrawHud(world, player, target, settings, session.Warning ?? (toastTime > 0 ? toast : null));
+            ui.DrawHud(world, player, target, settings, session.Warning ?? (toastTime > 0 ? toast : null), view.CanPlace);
             ui.DrawInteraction(world, player, () => Show(ScreenMode.Play));
         }
 
@@ -249,8 +249,11 @@ namespace DungeonsNShops
                     ui.StorageId = target.Id;
                     Show(ScreenMode.Site, target.Site);
                     break;
-                case Site.Carpenter:
                 case Site.Shelf:
+                    ui.Display = target.Display;
+                    Show(ScreenMode.Site, target.Site);
+                    break;
+                case Site.Carpenter:
                 case Site.Supplier:
                 case Site.Bank:
                 case Site.Bench:

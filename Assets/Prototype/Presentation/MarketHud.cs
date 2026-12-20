@@ -56,7 +56,7 @@ namespace DungeonsNShops
                 T("market.need.HighLow", T("market.need." + (Need)high), day.effects[high],
                     T("market.need." + (Need)low), day.effects[low]);
             buyerTitle.enabled = buyerStatus.enabled = thoughts.enabled = buyer != null;
-            int count = buyer?.notes?.Count ?? 0;
+            int count = Mathf.Min(3, buyer?.notes?.Count ?? 0);
             marketHud.offsetMin = new Vector2(-438, buyer == null ? -106 : -166 - 41 * count);
             if (buyer == null) return;
             buyerTitle.text = T("market.budget", T("market.class." + buyer.Profession), Currency(buyer.budget));
@@ -69,7 +69,7 @@ namespace DungeonsNShops
             var lines = new System.Text.StringBuilder();
             for (int i = count - 1; i >= 0; i--)
             {
-                var note = buyer.notes[i];
+                var note = buyer.notes[buyer.notes.Count - count + i];
                 if (i < count - 1) lines.AppendLine();
                 lines.AppendLine(T("market.log", T("market.choice." + note.reason), ItemName(note.item), Currency(note.price)));
                 lines.Append(T("market.weight", T("market.need." + note.need), note.classPercent, note.dayPercent));

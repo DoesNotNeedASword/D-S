@@ -89,6 +89,20 @@ namespace DungeonsNShops
             Check(!ShopLayout.Valid(state, new Furnishing { kind = Site.Cabinet, id = -1, position = new Vector3(-2,0,4) }),
                 "no access to display");
             Check(!ShopLayout.Valid(state, new Furnishing { kind = Site.Bed, id = -1, position = new Vector3(8,0,-9.5f) }), "wall");
+            player.position = seller + Vector3.back;
+            Act(ActionKind.BuyFurniture, (int)Site.Shelf);
+            Aim(new Vector3(3, 0, 1), new Vector3(3, 0, -1));
+            Act(ActionKind.PlaceFurniture);
+            var second = state.Piece(Site.Shelf, 1);
+            Check(second != null && state.money == 10, "second display");
+            player.carriedCrate = new Crate { id = 710, item = (int)Item.Herb, count = 40 };
+            Aim(second.Bounds.center, second.position + Vector3.back * 2);
+            Act(ActionKind.Stock, 710);
+            Check(state.shelf.UsedAt(1) == ShopShelf.Capacity && state.shelf.UsedAt(0) == 0, "independent shelf capacities");
+            var herb = state.shelf.stock.Single();
+            player.carriedCrate = null;
+            Act(ActionKind.Price, herb.Key, 1);
+            Check(GameWorld.ShelfPrice(state, herb) == 1, "own price tag");
             state.phase = DayPhase.Trading;
             state.shelf.stock.Add(new ShelfStock { item = (int)Item.Tonic, count = 1, manualPrice = 1, marketPrice = false });
             for (int i = 0; i < 900 && state.customer?.phase != CustomerPhase.Checkout; i++)
@@ -99,10 +113,22 @@ namespace DungeonsNShops
             }
             Check(state.customer?.phase == CustomerPhase.Checkout &&
                 state.customer.position == till.Point(CustomerRoute.Checkout), "shopper finds rotated till");
+            Check(state.customer.display == 1 && state.customer.cart.Count == 2 &&
+                state.shelf.UsedAt(0) == 0 && state.shelf.UsedAt(1) < ShopShelf.Capacity, "browse and carry from both displays");
+            Aim(till.Point(ShopTargets.CoinPosition(0)), till.position + till.Rotation * Vector3.back * 1.6f);
+            int before = state.money;
+            Act(ActionKind.Sell, state.customer.id);
+            Check(state.money == before + 2 && state.customer.phase == CustomerPhase.Leaving, "rotated coin collection");
             var saved = WorldSave.Decode(JsonUtility.ToJson(state));
             Check(saved.Piece(Site.Chest).contents.Single().coating.health == -12 && saved.Piece(Site.Register).turns == 1, "save");
             var old = WorldSave.Decode(JsonUtility.ToJson(new WorldState { version = 7, furniture = new() }));
             Check(old.Piece(Site.Chest) != null && old.version == WorldState.CurrentVersion, "old layout migration");
+            state.customer = null;
+            state.phase = DayPhase.Night;
+            Lift(chest);
+            world.Disconnect(player.id);
+            Check(!state.Moving(chest.id) && chest.position == chest.Origin && chest.contents.Single() == sword,
+                "disconnect restores reserved storage");
             world.Dispose();
             Debug.Log("FURNITURE CHECKS PASSED: collisions, transfers, rotation, shopping, relocated stock and till, save");
         }

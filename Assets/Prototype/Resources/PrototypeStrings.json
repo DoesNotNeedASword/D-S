@@ -36,14 +36,24 @@
       "en": "{0} place · {1} rotate · {2} cancel"
     },
     {
-      "key": "layout.aim",
-      "ru": "Наведите на свободный участок пола",
-      "en": "Aim at a clear spot on the floor"
+      "key": "layout.free",
+      "ru": "Можно поставить",
+      "en": "Ready to place"
+    },
+    {
+      "key": "layout.blocked",
+      "ru": "Место занято или перекрыт проход",
+      "en": "Space occupied or aisle blocked"
     },
     {
       "key": "layout.storage",
       "ru": "Перетащите предмет между сетками. Размер и свойства сохранятся.",
       "en": "Drag items between grids. Size and effects are preserved."
+    },
+    {
+      "key": "layout.capacity",
+      "ru": "{0} делений",
+      "en": "{0} slots"
     },
     {
       "key": "layout.sale",
@@ -57,8 +67,8 @@
     },
     {
       "key": "error.layoutTrading",
-      "ru": "Закройте лавку и дождитесь ухода покупателей.",
-      "en": "Close the shop and wait for shoppers to leave."
+      "ru": "Дождитесь, пока покупатель выйдет из лавки.",
+      "en": "Wait until the shopper leaves the shop."
     },
     {
       "key": "layout.table",

@@ -20,6 +20,7 @@ namespace DungeonsNShops
             {
                 int price = ShopLayout.Price(offer);
                 string label = T("site." + offer) + "    ·    " + Currency(price);
+                if (offer == Site.Shelf) label += "    ·    " + T("layout.capacity", ShopShelf.Capacity);
                 if (offer is Site.Chest or Site.Cabinet) label += "    ·    8 × 5";
                 ui.Button(panel, label, () => { command(ActionKind.BuyFurniture, (int)offer, 0); close(); }, 55)
                     .interactable = state.money >= price;
@@ -34,8 +35,11 @@ namespace DungeonsNShops
             ClearGhost();
             ui.Label(panel, T("layout.storage"), 50, 18);
             var headers = ui.Row(panel, 36);
-            ui.Label(headers, T("panel.inventory"));
-            ui.Label(headers, T("site." + piece.kind));
+            foreach (string title in new[] { T("panel.inventory"), T("site." + piece.kind) })
+            {
+                var caption = ui.Label(headers, title).GetComponent<LayoutElement>();
+                caption.minWidth = caption.preferredWidth = 44 * InventoryLayout.Columns;
+            }
             var grids = ui.Row(panel, 235);
             Grid(player.inventory, 0);
             Grid(piece.contents, InventoryLayout.BackpackSize);

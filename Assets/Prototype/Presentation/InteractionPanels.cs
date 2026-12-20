@@ -103,13 +103,16 @@ namespace DungeonsNShops
             Button(panel, "panel.close", close);
         }
 
+        public int Display { get; set; }
+
         private void Prices(WorldState world)
         {
-            ui.Label(panel, T("hud.shelfPrices", world.shelf.Used, ShopShelf.Capacity), 36);
+            ui.Label(panel, T("hud.shelfPrices", world.shelf.UsedAt(Display), ShopShelf.Capacity), 36);
             RectTransform list = ui.Scroll(panel, 424, out scroll);
-            if (world.shelf.stock.Count == 0) ui.Label(list, T("panel.empty"));
+            if (!world.shelf.stock.Exists(line => line.display == Display)) ui.Label(list, T("panel.empty"));
             foreach (ShelfStock line in world.shelf.stock)
             {
+                if (line.display != Display) continue;
                 int item = line.item;
                 ui.Label(list, T("price.details", item == (int)Item.Brew ? Effects(line.formula) : ItemName(item), line.count, Catalog.Get(item).ShelfSize,
                     Currency(world.market[item]), Currency(GameWorld.ShelfPrice(world, line))) +

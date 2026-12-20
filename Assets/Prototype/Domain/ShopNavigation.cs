@@ -19,23 +19,28 @@ namespace DungeonsNShops
 
         public bool Accessible(WorldState state, Furnishing next)
         {
-            if (previous?.id == next.id && previous.turns == next.turns && previous.position == next.position &&
+            if (previous?.id == next.id && previous.kind == next.kind && previous.turns == next.turns && previous.position == next.position &&
                 revision == state.layoutRevision) return accessible;
             revision = state.layoutRevision;
             previous = next;
             var items = new List<Furnishing>(state.furniture);
             items.RemoveAll(f => f.id == next.id);
             items.Add(next);
-            var shelf = items.Find(f => f.kind == Site.Shelf);
-            var register = items.Find(f => f.kind == Site.Register);
             var graph = new ShopNavigation(items);
-            var start = shelf.Point(CustomerRoute.ShelfStart);
-            var end = shelf.Point(CustomerRoute.ShelfEnd);
-            var till = register.Point(CustomerRoute.Checkout);
-            Vector3 edge = shelf.Rotation * Vector3.right * .2f;
-            accessible = graph.Line(start + edge, end - edge) &&
-                graph.Find(CustomerRoute.Entrance, start) != null && graph.Find(end, till) != null && graph.Find(till, CustomerRoute.Entrance) != null;
-            return accessible;
+            var till = items.Find(f => f.kind == Site.Register).Point(CustomerRoute.Checkout);
+            accessible = false;
+            if (graph.Find(till, CustomerRoute.Entrance) == null) return false;
+            foreach (var shelf in items)
+            {
+                if (shelf.kind != Site.Shelf) continue;
+                var start = shelf.Point(CustomerRoute.ShelfStart);
+                var end = shelf.Point(CustomerRoute.ShelfEnd);
+                Vector3 edge = shelf.Rotation * Vector3.right * .2f;
+                if (!graph.Line(start + edge, end - edge) || graph.Find(CustomerRoute.Entrance, start) == null ||
+                    graph.Find(end, till) == null) return false;
+            }
+            accessible = true;
+            return true;
         }
     }
 
@@ -66,6 +71,20 @@ namespace DungeonsNShops
             return true;
         }
 
+        // A walking visitor can stop between grid centres on close or reload.
+        private int Anchor(Vector3 p)
+        {
+            int origin = Cell(p);
+            if (free[origin] && Line(p, Point(origin))) return origin;
+            for (int dx = -1; dx <= 1; dx++)
+                for (int dz = -1; dz <= 1; dz++)
+                {
+                    int i = origin + dx + dz * Width;
+                    if (i >= 0 && i < free.Length && free[i] && Map.Distance(p, Point(i)) < .6f && Line(p, Point(i))) return i;
+                }
+            return -1;
+        }
+
         public Queue<Vector3> Find(Vector3 start, Vector3 destination)
         {
             var result = new Queue<Vector3>();
@@ -75,8 +94,8 @@ namespace DungeonsNShops
                 return result;
             }
             if (!Line(start, start) || !Line(destination, destination)) return null;
-            int first = Cell(start), last = Cell(destination);
-            if (!free[first] || !free[last]) return null;
+            int first = Anchor(start), last = Anchor(destination);
+            if (first < 0 || last < 0) return null;
             Array.Fill(previous, -1);
             int tail = 0;
             previous[first] = first;

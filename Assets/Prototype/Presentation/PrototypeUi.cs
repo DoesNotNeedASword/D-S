@@ -120,7 +120,7 @@ namespace DungeonsNShops
             hud.gameObject.SetActive(gameplay && next != ScreenMode.Craft);
             hotbar.gameObject.SetActive(next != ScreenMode.Inventory);
             hands.gameObject.SetActive(next != ScreenMode.Inventory);
-            bool inventoryOpen = next == ScreenMode.Inventory;
+            bool inventoryOpen = next is ScreenMode.Inventory or ScreenMode.Site;
             Vector2 noticeAnchor = new(0.5f, inventoryOpen ? 1 : 0);
             UiFactory.Anchor(toast, noticeAnchor, noticeAnchor, new Vector2(-610, inventoryOpen ? -106 : 124),
                 new Vector2(610, inventoryOpen ? -64 : 166));
@@ -135,7 +135,7 @@ namespace DungeonsNShops
                 craft ? new Vector2(400, 222) : new Vector2(400, height));
         }
 
-        public void DrawHud(WorldState world, PlayerState player, ShopTarget focus, InputSettings bindings, string toast)
+        public void DrawHud(WorldState world, PlayerState player, ShopTarget focus, InputSettings bindings, string toast, bool canPlace = false)
         {
             if (world == null || player == null) return;
             notice.text = T(toast);
@@ -172,7 +172,7 @@ namespace DungeonsNShops
                 ui.SetIcon(quickIcons[i], item);
                 slots[i].rectTransform.anchorMin = new Vector2(item >= 0 ? 0.34f : 0, 0);
                 slots[i].text = ((i + 1) % 10) + "\n" + name;
-                slotColors[i].color = i == player.selected && !player.HoldingCrate
+                slotColors[i].color = i == player.selected && !player.HoldingCrate && player.movingFurniture == 0
                     ? new Color(0.18f, 0.43f, 0.38f) : UiFactory.Panel;
             }
 
@@ -181,7 +181,7 @@ namespace DungeonsNShops
             if (mode == ScreenMode.Play)
             {
                 if (player.night == NightChoice.Sleeping) target = T("hud.sleep");
-                else if (player.movingFurniture != 0) target = T("layout.aim");
+                else if (player.movingFurniture != 0) target = T(canPlace ? "layout.free" : "layout.blocked");
                 else if (player.ready) target = T("hud.ready");
                 else
                 {
@@ -252,9 +252,9 @@ namespace DungeonsNShops
                 case Site.None: return "";
                 case Site.Shelf:
                     return player.HoldingCrate
-                        ? T("hud.stock", interact, world.shelf.Used, ShopShelf.Capacity,
+                        ? T("hud.stock", interact, world.shelf.UsedAt(focus.Display), ShopShelf.Capacity,
                             Catalog.Get(player.carriedCrate.item).ShelfSize)
-                        : T("hud.interact", interact, T("hud.shelfPrices", world.shelf.Used, ShopShelf.Capacity));
+                        : T("hud.interact", interact, T("hud.shelfPrices", world.shelf.UsedAt(focus.Display), ShopShelf.Capacity));
                 case Site.Table: return T("layout.table", bindings.Display(Bind.Furniture));
                 case Site.Register: return T("hud.register", Currency(world.money));
                 case Site.Warehouse:

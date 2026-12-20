@@ -127,7 +127,7 @@ namespace DungeonsNShops
         {
             InventoryLayout.EndRaid(player, extract);
             player.zone = Zone.Shop;
-            player.position = new Vector3(0, 0, 7.5f);
+            player.position = Map.ShopReturn;
             player.yaw = 180;
             player.pitch = 0;
         }

@@ -24,7 +24,8 @@ namespace DungeonsNShops
 
         internal void EnterWing(Vector3 point)
         {
-            if (seed == 0 || wing != RaidWing.Unchosen || point.z <= 13.75f || point.z >= 45) return;
+            if (seed == 0 || wing != RaidWing.Unchosen || point.z <= 13.75f || point.z >= 53) return;
+            if (point.z >= 45 && Mathf.Abs(point.x) <= 3.75f) return;
             wing = point.x < 0 ? RaidWing.Settlement : RaidWing.Wilds;
         }
 

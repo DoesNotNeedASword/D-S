@@ -125,30 +125,35 @@ namespace DungeonsNShops
                     Crate crate = player.carriedCrate;
                     if (crate.count <= 0) return "error.stock";
                     int size = Catalog.Get(crate.item).ShelfSize;
-                    int room = (ShopShelf.Capacity - State.shelf.Used) / size;
+                    int room = (ShopShelf.Capacity - State.shelf.UsedAt(target.Display)) / size;
                     int count = Mathf.Min(room, action.extra == 1 ? 1 : crate.count);
                     if (count <= 0) return "error.capacity";
-                    ShelfStock line = State.shelf.stock.Find(s => s.item == crate.item && s.formula.Equals(crate.formula));
+                    ShelfStock line = State.shelf.stock.Find(s => s.display == target.Display && s.item == crate.item && s.formula.Equals(crate.formula));
                     if (line == null)
                     {
-                        line = new ShelfStock { item = crate.item, formula = crate.formula, batch = crate.item == (int)Item.Brew ? State.nextId++ : 0, manualPrice = State.market[crate.item] };
+                        line = new ShelfStock
+                        {
+                            display = target.Display, item = crate.item, formula = crate.formula,
+                            batch = target.Display > 0 || crate.item == (int)Item.Brew ? State.nextId++ : 0,
+                            manualPrice = State.market[crate.item]
+                        };
                         State.shelf.stock.Add(line);
                     }
                     line.count += count;
                     crate.count -= count;
                     break;
                 case ActionKind.Retrieve:
-                    if (!At(player, Site.Shelf)) return "error.reach";
                     ShelfStock returned = State.shelf.stock.Find(s => s.Key == action.value);
                     if (returned == null || returned.count == 0) return "error.stock";
+                    if (!NearDisplay(player, returned.display)) return "error.reach";
                     AddCrate(returned.item, returned.count, 0, formula: returned.formula);
                     returned.count = 0;
                     break;
                 case ActionKind.Price:
-                    if (!At(player, Site.Shelf)) return "error.reach";
                     ShelfStock priced = State.shelf.stock.Find(s => s.Key == action.value);
                     if (priced == null || action.extra == 0 || action.extra < -Money.MaxPrice || action.extra > Money.MaxPrice)
                         return "error.price";
+                    if (!NearDisplay(player, priced.display)) return "error.reach";
                     priced.manualPrice = Mathf.Abs(action.extra);
                     priced.marketPrice = action.extra < 0;
                     break;
@@ -229,6 +234,12 @@ namespace DungeonsNShops
             return null;
         }
 
+        private bool NearDisplay(PlayerState player, int display)
+        {
+            var shelf = State.Piece(Site.Shelf, display);
+            return shelf != null && !State.Moving(shelf.id) && shelf.Near(player.position);
+        }
+
         private string CollectPayment(PlayerState player, ShopTarget target, GameAction action)
         {
             Customer customer = State.customer;
@@ -288,7 +299,7 @@ namespace DungeonsNShops
             {
                 var original = State.shelf.stock.Find(s => s.Key == line.Key);
                 int fits = original == null ? 0 :
-                    Mathf.Min(line.count, (ShopShelf.Capacity - State.shelf.Used) / Catalog.Get(line.item).ShelfSize);
+                    Mathf.Min(line.count, (ShopShelf.Capacity - State.shelf.UsedAt(original.display)) / Catalog.Get(line.item).ShelfSize);
                 if (fits > 0) original.count += fits;
                 if (fits < line.count) AddCrate(line.item, line.count - fits, 0, formula: line.formula);
             }
@@ -302,7 +313,7 @@ namespace DungeonsNShops
             var buyer = State.customer;
             if (buyer == null)
             {
-                if (State.phase != DayPhase.Trading) return;
+                if (State.phase != DayPhase.Trading || State.players.Exists(p => p.movingFurniture != 0)) return;
                 State.nextCustomer -= delta;
                 if (State.nextCustomer <= 0)
                 {
@@ -346,7 +357,7 @@ namespace DungeonsNShops
 
         private void Browse(Customer buyer, float delta)
         {
-            var shelf = State.Piece(Site.Shelf);
+            var shelf = State.Piece(Site.Shelf, buyer.display);
             if (buyer.pickingKey < 0)
             {
                 if (!CustomerRoute.Approach(buyer, shelf.Point(CustomerRoute.ShelfEnd), delta)) return;
@@ -360,6 +371,7 @@ namespace DungeonsNShops
             int used = 0;
             foreach (var stock in State.shelf.stock)
             {
+                if (stock.display != buyer.display) continue;
                 int size = Catalog.Get(stock.item).ShelfSize;
                 if (stock.Key == buyer.pickingKey && stock.count > 0)
                 {
@@ -396,7 +408,7 @@ namespace DungeonsNShops
             {
                 foreach (var stock in State.shelf.stock)
                 {
-                    if (stock.count <= 0 || buyer.cart.Exists(line => line.Key == stock.Key)) continue;
+                    if (stock.display != buyer.display || stock.count <= 0 || buyer.cart.Exists(line => line.Key == stock.Key)) continue;
                     var decision = CustomerDemand.Evaluate(State, buyer, stock, balance.demandElasticity);
                     if (decision.reason != Choice.Take)
                     {
@@ -416,6 +428,13 @@ namespace DungeonsNShops
                 return;
             }
             if (rejected != null) RecordChoice(buyer, rejected);
+            if (buyer.cart.Count < CustomerDemand.Limit(buyer.Profession) && State.Piece(Site.Shelf, buyer.display + 1) != null)
+            {
+                buyer.display++;
+                buyer.phase = CustomerPhase.Walking;
+                buyer.pickingKey = -1;
+                return;
+            }
             if (buyer.cart.Count > 0)
                 buyer.phase = CustomerPhase.Carrying;
             else

@@ -5,6 +5,7 @@ namespace DungeonsNShops
     public static class Map
     {
         public static readonly Vector3 ShopSpawn = new(0, 0, -3);
+        public static readonly Vector3 ShopReturn = new(0, 0, 7.5f);
         public static readonly Vector3 RaidSpawn = new(0, 0, 2);
         public static readonly Vector3 Cache = new(0, 0, 49);
         public static readonly Vector3 BossGate = new(0, 0, 58);
@@ -28,13 +29,7 @@ namespace DungeonsNShops
             _ => Vector3.zero
         };
 
-        // x/z footprints are shared by authoritative movement and the blockout renderer.
-        public static readonly Rect[] ShopObstacles =
-        {
-            new(-8.8f, 0.5f, 0.35f, 7), new(-5.6f, 0.5f, 0.35f, 7),
-            new(-4, 1.7f, 2, 0.6f), new(-1.1f, 4.7f, 2.2f, 0.65f),
-            new(-8, -4.35f, 2, 0.7f)
-        };
+        private static readonly System.Collections.Generic.List<Furnishing> InitialFurniture = ShopLayout.Defaults();
 
         public static readonly Rect[] RaidObstacles =
         {
@@ -101,10 +96,9 @@ namespace DungeonsNShops
             if (Mathf.Abs(point.x) > width || point.z < min || point.z > max)
                 return false;
 
-            if (zone == Zone.Shop && world != null)
-                return ShopLayout.Clear(world.furniture, point, .25f);
+            if (zone == Zone.Shop) return ShopLayout.Clear(world?.furniture ?? InitialFurniture, point, .25f);
 
-            foreach (Rect box in zone == Zone.Shop ? ShopObstacles : RaidObstacles)
+            foreach (Rect box in RaidObstacles)
                 if (point.x > box.xMin - 0.25f && point.x < box.xMax + 0.25f &&
                     point.z > box.yMin - 0.25f && point.z < box.yMax + 0.25f)
                     return false;

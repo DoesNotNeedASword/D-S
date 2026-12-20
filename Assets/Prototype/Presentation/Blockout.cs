@@ -257,7 +257,6 @@ namespace DungeonsNShops
         private void RenderShop(WorldState state, float delta)
         {
             decoration.SetActive(state.decorated);
-            var shelf = state.Piece(Site.Shelf);
             var bench = state.Piece(Site.Bench);
             foreach (GameObject service in serviceActors)
                 rigged[service].Sample(service.transform.position, false, 0, 0, delta);
@@ -268,21 +267,27 @@ namespace DungeonsNShops
                 signLabel.text = language.Text(state.phase == DayPhase.Trading ? "sign.open" : "sign.closed");
             }
 
-            Grow(stock, ShopShelf.Capacity, shop, "Shelf item", Vector3.one, Gold);
-            int used = 0, units = 0;
-            foreach (ShelfStock line in state.shelf.stock)
+            Grow(stock, state.shelf.Used, shop, "Shelf item", Vector3.one, Gold);
+            int units = 0;
+            foreach (var shelf in state.furniture)
             {
-                int size = Catalog.Get(line.item).ShelfSize;
-                for (int i = 0; i < line.count; i++)
+                if (shelf.kind != Site.Shelf || state.Moving(shelf.id)) continue;
+                int used = 0;
+                foreach (ShelfStock line in state.shelf.stock)
                 {
-                    GameObject product = stock[units++];
-                    product.SetActive(!state.Moving(shelf.id));
-                    Bounds bounds = ShopTargets.Product(used, size);
-                    product.transform.SetPositionAndRotation(shelf.Point(bounds.center), Quaternion.identity);
-                    product.transform.localScale = bounds.size;
-                    DisplayItem(product, line.item, true);
-                    product.transform.rotation = shelf.Rotation;
-                    used += size;
+                    if (line.display != shelf.rack) continue;
+                    int size = Catalog.Get(line.item).ShelfSize;
+                    for (int i = 0; i < line.count; i++)
+                    {
+                        GameObject product = stock[units++];
+                        product.SetActive(true);
+                        Bounds bounds = ShopTargets.Product(used, size);
+                        product.transform.SetPositionAndRotation(shelf.Point(bounds.center), Quaternion.identity);
+                        product.transform.localScale = bounds.size;
+                        DisplayItem(product, line.item, true);
+                        product.transform.rotation = shelf.Rotation;
+                        used += size;
+                    }
                 }
             }
             for (int i = units; i < stock.Count; i++) stock[i].SetActive(false);

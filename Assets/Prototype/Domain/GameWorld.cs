@@ -45,6 +45,14 @@ namespace DungeonsNShops
             if (State.customer?.id <= 0) State.customer = null;
             RestoreMarket();
             if (State.raid?.id <= 0) State.raid = null;
+            // An older save may have both explorers inside different wings.
+            if (State.raid != null && State.raid.wing == RaidWing.Unchosen)
+                foreach (var explorer in State.players)
+                    if (explorer.zone == Zone.Raid)
+                    {
+                        State.raid.EnterWing(explorer.position);
+                        if (State.raid.Sealed(explorer.position)) explorer.position = Map.RaidSpawn;
+                    }
         }
 
         public bool Connect(string id, bool owner)
@@ -63,6 +71,8 @@ namespace DungeonsNShops
                 State.players.Add(player);
             }
 
+            if (player.zone == Zone.Shop && !ShopLayout.Clear(State.furniture, player.position, .25f))
+                player.position = ShopLayout.SafePosition(State, player.position);
             player.online = true;
             player.ready = false;
             controls.Add(id, new Controls());

@@ -38,24 +38,32 @@ namespace DungeonsNShops
     internal static class ShopLayout
     {
         public static readonly Site[] Services = { Site.Bank, Site.Supplier, Site.Gate, Site.Carpenter };
-        public static readonly Site[] Offers = { Site.Chest, Site.Cabinet, Site.Table, Site.Bed };
+        public static readonly Site[] Offers = { Site.Chest, Site.Cabinet, Site.Table, Site.Bed, Site.Shelf };
         public static int Price(Site kind) => kind switch
         {
-            Site.Chest => 30, Site.Cabinet => 45, Site.Table => 20, Site.Bed => 55, _ => 0
+            Site.Chest => 30, Site.Cabinet => 45, Site.Table => 20, Site.Bed => 55, Site.Shelf => 65, _ => 0
         };
 
         public static List<Furnishing> Defaults()
         {
             var items = new List<Furnishing>();
+            int nextRack = 0;
             foreach (Site kind in new[] { Site.Bed, Site.Bench, Site.Register, Site.Shelf, Site.Bin, Site.Sign,
                          Site.Decor, Site.Warehouse, Site.Warehouse, Site.Chest })
             {
                 var piece = new Furnishing { kind = kind, id = items.Count + 1,
-                    rack = kind == Site.Warehouse && items[^1].kind == Site.Warehouse ? 1 : 0 };
+                    rack = kind == Site.Warehouse ? nextRack++ : 0 };
                 piece.position = piece.Origin;
                 items.Add(piece);
             }
             return items;
+        }
+
+        private static int DisplayCount(WorldState world)
+        {
+            int count = 0;
+            foreach (var f in world.furniture) if (f.kind == Site.Shelf) count++;
+            return count;
         }
 
         public static Furnishing Piece(this WorldState world, Site kind, int rack = 0)
@@ -80,6 +88,18 @@ namespace DungeonsNShops
                 if (!world.Moving(piece.id) && piece.Near(position)) return true;
             }
             return !movable && Map.Distance(position, Map.SitePosition(kind)) <= 3.1f;
+        }
+
+        // A pre-layout save can have a player standing inside the new furniture.
+        public static Vector3 SafePosition(WorldState state, Vector3 origin)
+        {
+            for (int step = 1; step <= 12; step++)
+                for (int direction = 0; direction < 8; direction++)
+                {
+                    Vector3 p = origin + Quaternion.Euler(0, 45 * direction, 0) * Vector3.forward * (.25f * step);
+                    if (Mathf.Abs(p.x) < 9.55f && Mathf.Abs(p.z) < 9.55f && Clear(state.furniture, p, .25f)) return p;
+                }
+            return Map.ShopSpawn;
         }
 
         public static bool Clear(List<Furnishing> items, Vector3 point, float margin)
@@ -119,7 +139,8 @@ namespace DungeonsNShops
             float reach = Mathf.Clamp(height / Mathf.Tan(Mathf.Clamp(pitch, 10, 85) * Mathf.Deg2Rad), 1, 4.25f);
             var point = player.position + Quaternion.Euler(0, yaw, 0) * Vector3.forward * reach;
             return new Furnishing { id = id, kind = source?.kind ?? (Site)(-id), turns = player.furnitureTurns,
-                rack = source?.rack ?? 0, position = new Vector3(Mathf.Round(point.x * 4) / 4, 0, Mathf.Round(point.z * 4) / 4) };
+                rack = source?.rack ?? (id == -(int)Site.Shelf ? DisplayCount(state) : 0),
+                position = new Vector3(Mathf.Round(point.x * 4) / 4, 0, Mathf.Round(point.z * 4) / 4) };
         }
 
         private static bool Occupies(Bounds area, Vector3 point, float radius)
@@ -137,7 +158,7 @@ namespace DungeonsNShops
             foreach (var f in world.furniture) if (f.id != next.id && area.Intersects(f.Bounds)) return false;
             foreach (var service in Services) if (Occupies(area, Map.SitePosition(service), 1.05f)) return false;
             if (Occupies(area, Map.ShopSpawn, .74f) || Occupies(area, Map.ShopSpawn + Vector3.right, .74f) ||
-                Occupies(area, CustomerRoute.Entrance, .8f)) return false;
+                Occupies(area, CustomerRoute.Entrance, .8f) || Occupies(area, Map.ShopReturn, .65f)) return false;
             foreach (var player in world.players)
                 if (player.zone == Zone.Shop && Occupies(area, player.position, .35f)) return false;
             foreach (var box in world.dropped) if (Occupies(area, box.position, .49f)) return false;

@@ -160,9 +160,7 @@ namespace DungeonsNShops
             world.Tick(Step);
             Check(Map.Distance(buyer.position, from) < 2 * Step, "continuous shopper motion");
             var p = buyer.position;
-            foreach (var rect in Map.ShopObstacles)
-                Check(p.x < rect.xMin - .32f || p.x > rect.xMax + .32f ||
-                      p.z < rect.yMin - .32f || p.z > rect.yMax + .32f, "route clearance around furniture");
+            Check(ShopLayout.Clear(world.State.furniture, p, .32f), "route clearance around furniture");
         }
 
         private static void Check(bool passed, string reason)

@@ -8,14 +8,15 @@ namespace DungeonsNShops
     {
         public readonly ShopTargetKind Kind;
         public readonly Site Site;
-        public readonly int Id, Index;
+        public readonly int Id, Index, Display;
 
-        public ShopTarget(ShopTargetKind kind, Site site, int id = 0, int index = 0)
+        public ShopTarget(ShopTargetKind kind, Site site, int id = 0, int index = 0, int display = 0)
         {
             Kind = kind;
             Site = site;
             Id = id;
             Index = index;
+            Display = display;
         }
     }
 
@@ -108,16 +109,17 @@ namespace DungeonsNShops
                 if (world.Moving(piece.id)) continue;
                 if (piece.kind == Site.Bench && target.Kind == ShopTargetKind.Brew) continue;
                 if (piece.kind == Site.Warehouse && target.Kind == ShopTargetKind.Crate && target.Site == Site.Warehouse) continue;
-                Consider(piece.Bounds, new ShopTarget(ShopTargetKind.Site, piece.kind, piece.id));
+                Consider(piece.Bounds, new ShopTarget(ShopTargetKind.Site, piece.kind, piece.id, display: piece.rack));
             }
 
             if (target.Site == Site.Shelf && !holdingCrate)
             {
-                var shelf = world.Piece(Site.Shelf);
+                var shelf = world.Piece(Site.Shelf, target.Display);
                 int used = 0;
                 float productDistance = Range;
                 foreach (ShelfStock line in world.shelf.stock)
                 {
+                    if (line.display != shelf.rack) continue;
                     int size = Catalog.Get(line.item).ShelfSize;
                     for (int unit = 0; unit < line.count; unit++, used += size)
                     {
@@ -125,7 +127,7 @@ namespace DungeonsNShops
                         if (new Bounds(shelf.Point(item.center), shelf.Extent(item.size)).IntersectRay(ray, out float hit) && hit < productDistance)
                         {
                             productDistance = hit;
-                            target = new ShopTarget(ShopTargetKind.Site, Site.Shelf, line.Key, 1);
+                            target = new ShopTarget(ShopTargetKind.Site, Site.Shelf, line.Key, 1, shelf.rack);
                         }
                     }
                 }

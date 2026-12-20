@@ -13,7 +13,7 @@ namespace DungeonsNShops
                 player.movingFurniture = 0;
                 return null;
             }
-            if (State.phase == DayPhase.Trading || State.customer?.id > 0) return "error.layoutTrading";
+            if (State.customer?.id > 0) return "error.layoutTrading";
             if (action.kind is ActionKind.BuyFurniture or ActionKind.LiftFurniture)
             {
                 if (action.kind == ActionKind.BuyFurniture)

@@ -139,21 +139,21 @@ namespace DungeonsNShops
     {
         public const int Capacity = 12;
         public List<ShelfStock> stock = new();
-        public int Used
+        public int Used => UsedAt(-1);
+
+        public int UsedAt(int display)
         {
-            get
-            {
-                int used = 0;
-                foreach (ShelfStock line in stock) used += line.count * Catalog.Get(line.item).ShelfSize;
-                return used;
-            }
+            int used = 0;
+            foreach (var line in stock)
+                if (display < 0 || line.display == display) used += line.count * Catalog.Get(line.item).ShelfSize;
+            return used;
         }
     }
 
     [Serializable]
     public sealed class ShelfStock
     {
-        public int item, count, manualPrice, batch;
+        public int item, count, manualPrice, batch, display;
         public PotionEffects formula;
         public int Key => batch > 0 ? Catalog.Count + batch : item;
         public bool marketPrice = true;
